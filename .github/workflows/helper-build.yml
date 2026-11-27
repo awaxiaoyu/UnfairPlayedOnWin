@@ -1,6 +1,10 @@
 name: Build signed iOS helper
 
 on:
+  push:
+    paths:
+      - .github/workflows/helper-build.yml
+      - build/helper-build.sh
   workflow_dispatch:
     inputs:
       task_id:
@@ -24,7 +28,19 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check macOS Bash syntax
+        run: bash -n ./build/helper-build.sh
+
   build-helper:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
     runs-on: macos-latest
     timeout-minutes: 45
     env:
