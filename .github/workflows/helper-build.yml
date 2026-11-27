@@ -58,7 +58,6 @@ jobs:
       APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
       APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
       APPLE_PROFILE_BASE64: ${{ secrets.APPLE_PROFILE_BASE64 }}
-      OUTPUT_DIRECTORY: ${{ runner.temp }}/helper-output
     steps:
       - name: Checkout workflow repository
         uses: actions/checkout@v7
@@ -72,6 +71,8 @@ jobs:
 
       - name: Download and build signed helper IPA
         shell: bash
+        env:
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/helper-output
         run: bash ./build/helper-build.sh
 
       - name: Upload helper artifact
