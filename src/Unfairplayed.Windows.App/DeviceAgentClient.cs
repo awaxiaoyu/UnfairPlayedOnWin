@@ -13,6 +13,8 @@ internal sealed record DeviceAgentHealth(
     string PythonVersion,
     bool AppleMobileDeviceServicePresent);
 
+internal sealed record DeviceCommandResult(int ExitCode, string Output, long? SizeBytes = null);
+
 internal sealed class DeviceAgentException(string message) : Exception(message);
 
 internal sealed class DeviceAgentClient : IAsyncDisposable
@@ -48,6 +50,30 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
 
     public Task<IReadOnlyList<DeviceInfo>> ListDevicesAsync(CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<DeviceInfo>>("device.list", new { }, cancellationToken);
+
+    public Task<DeviceCommandResult> InstallAsync(
+        string udid,
+        string ipaPath,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<DeviceCommandResult>("app.install", new { udid, ipa = ipaPath }, cancellationToken);
+
+    public Task<DeviceCommandResult> LaunchAsync(
+        string udid,
+        string bundleId,
+        IReadOnlyDictionary<string, string> environment,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<DeviceCommandResult>("app.launch", new { udid, bundleId, environment }, cancellationToken);
+
+    public Task<DeviceCommandResult> PullDocumentAsync(
+        string udid,
+        string bundleId,
+        string relativePath,
+        string destination,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<DeviceCommandResult>(
+            "container.pull",
+            new { udid, bundleId, relativePath, destination },
+            cancellationToken);
 
     private async Task<T> SendAsync<T>(
         string method,
@@ -142,6 +168,7 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
         startInfo.ArgumentList.Add(_scriptPath);
 
         _process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+        _lastDiagnostic = null;
         _process.ErrorDataReceived += (_, args) =>
         {
             if (!string.IsNullOrWhiteSpace(args.Data))
