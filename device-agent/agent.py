@@ -127,8 +127,12 @@ def dispatch(request: dict[str, Any]) -> Any:
             raise ValueError("'relativePath' must stay inside the app container.")
         destination.parent.mkdir(parents=True, exist_ok=True)
         result = asyncio.run(run_cli(
-            "--no-color", "apps", "pull", bundle_id, remote_path, str(destination),
-            "--documents", "--udid", udid,
+            "--no-color", "developer", "core-device", "read-file",
+            "appDataContainer", remote_path,
+            "--identifier", bundle_id,
+            "--output", str(destination),
+            "--udid", udid,
+            timeout=900,
         ))
         if not destination.is_file():
             raise RuntimeError("Device command succeeded but the requested output file is missing.")

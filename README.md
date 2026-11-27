@@ -8,7 +8,8 @@
 - 本地 IPA 导入、ZIP 结构检查和 SHA-256 指纹已经实现。
 - Device Agent 已接入 `pymobiledevice3` 11.63.0；健康检查与 Windows usbmux 设备枚举接口已经工作。
 - UI 已提供选择已签名辅助 IPA、安装、发送 `FPD_AUTORUN=export` 启动请求、从 `Documents/Decrypted` 拉取文件和归档结构检查的分步操作。
-- 当前 USB 设备已被识别；lockdown 配对读取、Developer Mode 检查和 iOS 27.0 的 DVT userspace tunnel/device-information 查询通过。尚未执行辅助 App 安装、目标 App 启动或导出。
+- 2026-11-28 实测：iPhone 17,2 / iOS 27.0 可通过 USB 枚举、配对并建立 no-root userspace tunnel；Developer Mode 已启用，`developer dvt launch` 可启动 App，CoreDevice 可列出开发签名 App 的 `appDataContainer/Documents`。
+- 尚未执行辅助 App 安装、目标 App 启动或导出；需要先配置 Apple 签名 Secrets 并由 macOS workflow 生成签名 helper IPA。
 - 当前版本只做 ZIP 结构检查和 SHA-256，不会把结果误报为 cryptid 全架构验证通过。
 - 私有 GitHub 仓库尚未配置 Apple 签名 Secrets；辅助 App 的真实签名构建仍未验证。
 - 完整目标架构见 [`WINDOWS_ARCHITECTURE.md`](WINDOWS_ARCHITECTURE.md)。

@@ -15,6 +15,14 @@ The current development pin is `pymobiledevice3==11.63.0`. The app reads the int
 
 Install the classic desktop iTunes package for Apple Mobile Device Service. Unlock the iPhone and accept its Trust prompt. On iOS 17.4+, pymobiledevice3 can establish its Windows userspace tunnel without an administrator session. iOS 17.0–17.3 requires the upstream Windows tunnel service and its documented driver.
 
+Developer services require Developer Mode and a mounted Developer Disk Image. On iOS 17+, mount it with:
+
+```powershell
+pymobiledevice3 mounter auto-mount --udid <UDID>
+```
+
+`container.pull` reads through CoreDevice's `appDataContainer` file domain. App Store-signed apps are not container-accessible; the helper must be installed with a development profile.
+
 ## Protocol
 
 One request and one response per line. Standard output is reserved for JSONL; diagnostics go to standard error. Requests are serialized by the desktop client.
