@@ -1,0 +1,37 @@
+name: Build unsigned helper template
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-template:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout workflow repository
+        uses: actions/checkout@v7
+
+      - name: Checkout pinned iOS helper source
+        uses: actions/checkout@v7
+        with:
+          repository: Lynnette177/Unfairplayed
+          ref: 50c7cab500cfeff2dfee38ed51fba7efc17e7cf9
+          path: upstream
+
+      - name: Build unsigned helper template IPA
+        shell: bash
+        env:
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/helper-template
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: bash ./build/helper-template-build.sh
+
+      - name: Upload unsigned helper
+        uses: actions/upload-artifact@v7
+        with:
+          name: helper-unsigned
+          path: ${{ runner.temp }}/helper-template/
+          if-no-files-found: error
+          retention-days: 7
