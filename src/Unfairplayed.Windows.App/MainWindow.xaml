@@ -106,9 +106,14 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="2" Background="White" CornerRadius="10"
-                    BorderBrush="#E5E9EC" BorderThickness="1">
-                <Grid>
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.7*"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="White" CornerRadius="10"
+                        BorderBrush="#E5E9EC" BorderThickness="1" Margin="0,0,12,0">
+                    <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -166,8 +171,81 @@
                                    Foreground="{StaticResource Muted}" FontSize="12"
                                    Margin="0,7,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
-                </Grid>
-            </Border>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1" Background="White" CornerRadius="10"
+                        BorderBrush="#E5E9EC" BorderThickness="1" Padding="16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="设备操作" Foreground="{StaticResource Ink}"
+                                   FontSize="16" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="1"
+                                   Text="使用已签名且已嵌入目标 IPA 的辅助 App。"
+                                   Foreground="{StaticResource Muted}" FontSize="11"
+                                   TextWrapping="Wrap" Margin="0,5,0,14"/>
+
+                        <StackPanel Grid.Row="2" Margin="0,0,0,10">
+                            <TextBlock Text="辅助 App IPA" Foreground="#53616B" FontSize="11"
+                                       Margin="0,0,0,5"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="HelperIpaPath" IsReadOnly="True"
+                                         VerticalContentAlignment="Center" Padding="7,5"
+                                         ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <Button Grid.Column="1" Content="选择…" Padding="9,5"
+                                        Click="BrowseHelper_Click" Margin="6,0,0,0"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="3" Margin="0,0,0,10">
+                            <TextBlock Text="辅助 App Bundle ID" Foreground="#53616B" FontSize="11"
+                                       Margin="0,0,0,5"/>
+                            <TextBox x:Name="HelperBundleId" Padding="7,5"
+                                     VerticalContentAlignment="Center"
+                                     ToolTip="例如 dev.example.unfairplayed.helper"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="4" Margin="0,0,0,13">
+                            <TextBlock Text="设备输出文件名" Foreground="#53616B" FontSize="11"
+                                       Margin="0,0,0,5"/>
+                            <TextBox x:Name="OutputFileName" Text="App-decrypted.ipa"
+                                     Padding="7,5" VerticalContentAlignment="Center"
+                                     ToolTip="对应 Documents/Decrypted/ 中生成的 IPA 文件名"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="5">
+                            <Button x:Name="InstallHelperButton" Content="安装辅助 App"
+                                    Click="InstallHelper_Click" Margin="0,0,0,7"
+                                    Background="#EAF2EF" Foreground="#1E735F"/>
+                            <Button x:Name="LaunchExportButton" Content="启动设备端导出"
+                                    Click="LaunchExport_Click" Margin="0,0,0,7"
+                                    Background="#EAF2EF" Foreground="#1E735F"/>
+                            <Button x:Name="PullExportButton" Content="拉取并检查结果"
+                                    Click="PullExport_Click"
+                                    Background="{StaticResource Brand}" Foreground="White"/>
+                        </StackPanel>
+
+                        <TextBox x:Name="OperationLog" Grid.Row="6" Margin="0,13,0,0"
+                                 IsReadOnly="True" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Disabled"
+                                 BorderBrush="#E8ECEF" Background="#FAFBFC"
+                                 Padding="8" FontSize="11"/>
+                    </Grid>
+                </Border>
+            </Grid>
 
             <TextBlock x:Name="FooterStatus" Grid.Row="3"
                        Text="就绪" Foreground="{StaticResource Muted}"

@@ -7,7 +7,9 @@
 - WPF / .NET 10 solution 已初始化。
 - 本地 IPA 导入、ZIP 结构检查和 SHA-256 指纹已经实现。
 - Device Agent 已接入 `pymobiledevice3` 11.63.0；健康检查与 Windows usbmux 设备枚举接口已经工作。
-- App install、DVT launch 和 Documents pull 命令已封装在 Agent 中，仍需连接目标 iPhone 做实机操作验证。
+- UI 已提供选择已签名辅助 IPA、安装、发送 `FPD_AUTORUN=export` 启动请求、从 `Documents/Decrypted` 拉取文件和归档结构检查的分步操作。
+- Agent 的 App install、DVT launch 和 Documents pull 接口已实现；需要连接目标 iPhone 才能验证真实安装与导出。
+- 当前版本只做 ZIP 结构检查和 SHA-256，不会把结果误报为 cryptid 全架构验证通过。
 - 当前开发机 Apple Mobile Device Service 正在运行；此刻没有发现连接的 iPhone。
 - 完整目标架构见 [`WINDOWS_ARCHITECTURE.md`](WINDOWS_ARCHITECTURE.md)。
 

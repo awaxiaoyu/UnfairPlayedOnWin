@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
@@ -9,6 +10,9 @@ namespace Unfairplayed.Windows.App;
 
 public partial class MainWindow : Window
 {
+    private static readonly Regex BundleIdPattern =
+        new(@"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$", RegexOptions.CultureInvariant);
+
     private readonly IpaInspector _ipaInspector = new();
     private readonly DeviceAgentClient _deviceAgent = new();
     private readonly ObservableCollection<IpaRow> _items = [];
@@ -74,7 +78,7 @@ public partial class MainWindow : Window
 
     private async void RefreshDevices_Click(object sender, RoutedEventArgs e)
     {
-        RefreshDevicesButton.IsEnabled = false;
+        SetDeviceActionsEnabled(false);
         DeviceHeadline.Text = "正在检查 USB 设备…";
         try
         {
@@ -114,8 +118,192 @@ public partial class MainWindow : Window
         }
         finally
         {
-            RefreshDevicesButton.IsEnabled = true;
+            SetDeviceActionsEnabled(true);
         }
+    }
+
+    private void BrowseHelper_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择已签名的辅助 App IPA",
+            Filter = "iOS App Archive (*.ipa)|*.ipa",
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            HelperIpaPath.Text = dialog.FileName;
+        }
+    }
+
+    private async void InstallHelper_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetDeviceOperationInputs(out var device, out var bundleId))
+        {
+            return;
+        }
+
+        var ipaPath = HelperIpaPath.Text.Trim();
+        if (!File.Exists(ipaPath) || !string.Equals(Path.GetExtension(ipaPath), ".ipa",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            ShowOperationError("请先选择有效的辅助 App .ipa 文件。");
+            return;
+        }
+
+        SetDeviceActionsEnabled(false);
+        AppendOperationLog($"安装到设备 {device.Udid}…");
+        try
+        {
+            var result = await _deviceAgent.InstallAsync(device.Udid, ipaPath);
+            AppendOperationLog($"安装命令完成：{result.Output}");
+            FooterStatus.Text = $"辅助 App 安装命令完成：{bundleId}";
+        }
+        catch (DeviceAgentException exception)
+        {
+            AppendOperationLog("安装失败：" + exception.Message);
+            ShowOperationError(exception.Message);
+        }
+        finally
+        {
+            SetDeviceActionsEnabled(true);
+        }
+    }
+
+    private async void LaunchExport_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetDeviceOperationInputs(out var device, out var bundleId))
+        {
+            return;
+        }
+
+        SetDeviceActionsEnabled(false);
+        AppendOperationLog($"启动 {bundleId} 并请求执行设备端导出…");
+        try
+        {
+            var result = await _deviceAgent.LaunchAsync(
+                device.Udid,
+                bundleId,
+                new Dictionary<string, string>
+                {
+                    ["FPD_AUTORUN"] = "export",
+                    ["FPD_EXIT"] = "1"
+                });
+            AppendOperationLog("启动命令已返回：" + result.Output);
+            FooterStatus.Text = "已向设备请求启动辅助 App；等待设备端处理完成。";
+        }
+        catch (DeviceAgentException exception)
+        {
+            AppendOperationLog("启动失败：" + exception.Message);
+            ShowOperationError(exception.Message);
+        }
+        finally
+        {
+            SetDeviceActionsEnabled(true);
+        }
+    }
+
+    private async void PullExport_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetDeviceOperationInputs(out var device, out var bundleId))
+        {
+            return;
+        }
+
+        var fileName = OutputFileName.Text.Trim();
+        if (!string.Equals(fileName, Path.GetFileName(fileName), StringComparison.Ordinal) ||
+            !string.Equals(Path.GetExtension(fileName), ".ipa", StringComparison.OrdinalIgnoreCase))
+        {
+            ShowOperationError("输出文件名必须是单个 .ipa 文件名，不能包含目录。");
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "保存设备导出的 IPA",
+            FileName = fileName,
+            DefaultExt = ".ipa",
+            AddExtension = true,
+            Filter = "iOS App Archive (*.ipa)|*.ipa",
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        SetDeviceActionsEnabled(false);
+        AppendOperationLog($"从 Documents/Decrypted/{fileName} 拉取文件…");
+        try
+        {
+            var result = await _deviceAgent.PullDocumentAsync(
+                device.Udid,
+                bundleId,
+                $"Decrypted/{fileName}",
+                dialog.FileName);
+            var inspected = await _ipaInspector.InspectAsync(dialog.FileName);
+            if (_items.All(item => !string.Equals(item.Path, inspected.Path, StringComparison.OrdinalIgnoreCase)))
+            {
+                _items.Add(IpaRow.From(inspected));
+            }
+            UpdateEmptyState();
+
+            AppendOperationLog($"已拉回并通过 IPA 归档结构检查（{result.SizeBytes ?? inspected.SizeBytes:N0} bytes）。");
+            AppendOperationLog("注意：当前版本尚未实现 Mach-O cryptid 全架构校验，因此不据此标记为完整脱壳。");
+            FooterStatus.Text = $"设备结果已保存：{dialog.FileName}";
+        }
+        catch (Exception exception) when (exception is DeviceAgentException or IpaInspectionException or IOException)
+        {
+            AppendOperationLog("拉取或检查失败：" + exception.Message);
+            ShowOperationError(exception.Message);
+        }
+        finally
+        {
+            SetDeviceActionsEnabled(true);
+        }
+    }
+
+    private bool TryGetDeviceOperationInputs(out DeviceInfo device, out string bundleId)
+    {
+        device = DeviceList.SelectedItem as DeviceInfo
+                 ?? new DeviceInfo(string.Empty, string.Empty, false);
+        bundleId = HelperBundleId.Text.Trim();
+
+        if (string.IsNullOrEmpty(device.Udid))
+        {
+            ShowOperationError("请先刷新并选择一台 USB 连接的 iPhone。");
+            return false;
+        }
+
+        if (!BundleIdPattern.IsMatch(bundleId))
+        {
+            ShowOperationError("请输入有效的辅助 App Bundle ID。");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void SetDeviceActionsEnabled(bool enabled)
+    {
+        RefreshDevicesButton.IsEnabled = enabled;
+        InstallHelperButton.IsEnabled = enabled;
+        LaunchExportButton.IsEnabled = enabled;
+        PullExportButton.IsEnabled = enabled;
+    }
+
+    private void AppendOperationLog(string message)
+    {
+        OperationLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        OperationLog.ScrollToEnd();
+    }
+
+    private void ShowOperationError(string message)
+    {
+        FooterStatus.Text = message;
+        MessageBox.Show(this, message, "设备操作失败",
+            MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void SetBusy(bool isBusy)
