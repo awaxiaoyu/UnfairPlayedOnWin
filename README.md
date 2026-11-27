@@ -8,9 +8,9 @@
 - 本地 IPA 导入、ZIP 结构检查和 SHA-256 指纹已经实现。
 - Device Agent 已接入 `pymobiledevice3` 11.63.0；健康检查与 Windows usbmux 设备枚举接口已经工作。
 - UI 已提供选择已签名辅助 IPA、安装、发送 `FPD_AUTORUN=export` 启动请求、从 `Documents/Decrypted` 拉取文件和归档结构检查的分步操作。
-- Agent 的 App install、DVT launch 和 Documents pull 接口已实现；需要连接目标 iPhone 才能验证真实安装与导出。
+- 当前 USB 设备已被识别；lockdown 配对读取、Developer Mode 检查和 iOS 27.0 的 DVT userspace tunnel/device-information 查询通过。尚未执行辅助 App 安装、目标 App 启动或导出。
 - 当前版本只做 ZIP 结构检查和 SHA-256，不会把结果误报为 cryptid 全架构验证通过。
-- 当前开发机 Apple Mobile Device Service 正在运行；此刻没有发现连接的 iPhone。
+- 私有 GitHub 仓库尚未配置 Apple 签名 Secrets；辅助 App 的真实签名构建仍未验证。
 - 完整目标架构见 [`WINDOWS_ARCHITECTURE.md`](WINDOWS_ARCHITECTURE.md)。
 
 ## 开发环境

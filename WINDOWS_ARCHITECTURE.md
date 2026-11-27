@@ -10,8 +10,9 @@
 
 - Windows 私有仓库已创建；WPF/.NET 10 客户端已支持 IPA 导入、ZIP 结构预检和 SHA-256 计算。
 - Device Agent 已锁定 `pymobiledevice3==11.63.0`；健康检查、USB 设备枚举、辅助 App 安装、带环境变量启动和 Documents 文件拉取接口已实现。UI 已提供分步操作。
+- 2026-11-28：已连接 iPhone；Windows USB 枚举、lockdown 配对读取、Developer Mode 检查、iOS 27.0 DVT userspace tunnel/device-information 查询通过。尚未安装辅助 App，故未运行设备端导出。
 - `.github/workflows/windows-ci.yml` 已在 GitHub Windows runner 上通过测试、x64 publish 和 artifact 上传。
-- `.github/workflows/helper-build.yml` 与 `build/helper-build.sh` 已实现；尚未配置 Apple 签名 secrets，也未在 macOS runner 上验证实际签名构建。
+- `.github/workflows/helper-build.yml` 与 `build/helper-build.sh` 已实现；macOS validate-only workflow 成功，签名 job 按设计跳过。GitHub 仓库尚无 Apple 签名 Secrets，实际签名构建未验证。
 - GitHub Release 上传、workflow 触发/轮询、artifact 下载和 Windows 客户端密钥管理尚未实现；目前可用 `gh` CLI 手动触发辅助 App 构建。
 - 当前开发机未连接 iPhone；设备真实安装、导出和 pull 尚未实测。
 - Windows IPA 检查目前只验证 ZIP 结构并算 SHA-256；Mach-O 全架构 `cryptid` 验证仍是待实现项，不能把结构有效等同于已脱壳。
