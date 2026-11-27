@@ -49,3 +49,27 @@ dotnet publish .\src\Unfairplayed.Windows.App\Unfairplayed.Windows.App.csproj `
 ```
 
 `.github/workflows/windows-ci.yml` 会在 Windows runner 上构建、测试并上传应用 artifact。
+
+## macOS 辅助 App 构建（初版）
+
+`.github/workflows/helper-build.yml` 固定 checkout 原 macOS/iOS 源码 commit，在 macOS runner 下载临时 Release 中的 `input.ipa`，嵌入辅助 App、使用开发证书签名并上传 1 天有效的 Actions artifact。该 workflow 不连接 iPhone。执行前在私有仓库配置以下 Actions secrets：
+
+- `APPLE_TEAM_ID`
+- `APPLE_CERTIFICATE_BASE64`：P12 文件的单行 Base64
+- `APPLE_CERTIFICATE_PASSWORD`
+- `APPLE_PROFILE_BASE64`：development `.mobileprovision` 的单行 Base64；必须包含目标设备且 App ID 匹配 helper Bundle ID
+
+本地手动触发示例（客户端 GitHub API 尚未接入）：
+
+```powershell
+$task = [guid]::NewGuid().ToString()
+$tag = "task-$task"
+gh release create $tag C:\path\to\encrypted.ipa#input.ipa `
+  --repo awaxiaoyu/Unfairplayed.Windows --draft --title $tag
+$sha = (Get-FileHash C:\path\to\encrypted.ipa -Algorithm SHA256).Hash.ToLower()
+gh workflow run helper-build.yml --repo awaxiaoyu/Unfairplayed.Windows `
+  -f task_id=$task -f release_tag=$tag -f input_sha256=$sha `
+  -f helper_bundle_id=TEAM.ORG.helper
+```
+
+完成后从该 run 下载 `helper-<task-id>` artifact。随后可在 Windows 应用「设备操作」面板选择 helper IPA，分步安装、启动导出和拉回 IPA。正式实现还需补 Windows 端的 Release 上传、workflow 状态/产物管理、密钥存储与结果 hash 校验。

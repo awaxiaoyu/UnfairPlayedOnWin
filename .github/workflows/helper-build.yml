@@ -1,0 +1,62 @@
+name: Build signed iOS helper
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: Client-generated task UUID
+        required: true
+        type: string
+      release_tag:
+        description: Temporary input release tag (task-<UUID>)
+        required: true
+        type: string
+      input_sha256:
+        description: SHA-256 of the encrypted input IPA
+        required: true
+        type: string
+      helper_bundle_id:
+        description: Registered helper App ID covered by the signing profile
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-helper:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TASK_ID: ${{ inputs.task_id }}
+      INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+      INPUT_SHA256: ${{ inputs.input_sha256 }}
+      HELPER_BUNDLE_ID: ${{ inputs.helper_bundle_id }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_PROFILE_BASE64: ${{ secrets.APPLE_PROFILE_BASE64 }}
+      OUTPUT_DIRECTORY: ${{ runner.temp }}/helper-output
+    steps:
+      - name: Checkout workflow repository
+        uses: actions/checkout@v7
+
+      - name: Checkout pinned iOS helper source
+        uses: actions/checkout@v7
+        with:
+          repository: Lynnette177/Unfairplayed
+          ref: 50c7cab500cfeff2dfee38ed51fba7efc17e7cf9
+          path: upstream
+
+      - name: Download and build signed helper IPA
+        shell: bash
+        run: bash ./build/helper-build.sh
+
+      - name: Upload helper artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: helper-${{ inputs.task_id }}
+          path: ${{ runner.temp }}/helper-output/
+          if-no-files-found: error
+          retention-days: 1

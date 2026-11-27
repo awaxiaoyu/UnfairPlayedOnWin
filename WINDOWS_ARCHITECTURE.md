@@ -6,6 +6,16 @@
 - **项目关系**：新建 Windows solution 和代码，不把现有 SwiftUI 桌面应用、macOS Python backend 或 Bash 脚本包装成 Windows 运行时依赖。现有仓库作为产品行为与 iOS 辅助 App 实现参考。
 - **初始部署假设**：单个开发者/单个私有执行仓库，签名 profile 由该部署维护并覆盖其目标设备。公开分发给多个用户时，每个用户独立配置签名与执行仓库，或另行建设托管服务；V1 不提供共享签名 SaaS。
 
+## 0. 实现状态（2026-11-28）
+
+- Windows 私有仓库已创建；WPF/.NET 10 客户端已支持 IPA 导入、ZIP 结构预检和 SHA-256 计算。
+- Device Agent 已锁定 `pymobiledevice3==11.63.0`；健康检查、USB 设备枚举、辅助 App 安装、带环境变量启动和 Documents 文件拉取接口已实现。UI 已提供分步操作。
+- `.github/workflows/windows-ci.yml` 已在 GitHub Windows runner 上通过测试、x64 publish 和 artifact 上传。
+- `.github/workflows/helper-build.yml` 与 `build/helper-build.sh` 已实现；尚未配置 Apple 签名 secrets，也未在 macOS runner 上验证实际签名构建。
+- GitHub Release 上传、workflow 触发/轮询、artifact 下载和 Windows 客户端密钥管理尚未实现；目前可用 `gh` CLI 手动触发辅助 App 构建。
+- 当前开发机未连接 iPhone；设备真实安装、导出和 pull 尚未实测。
+- Windows IPA 检查目前只验证 ZIP 结构并算 SHA-256；Mach-O 全架构 `cryptid` 验证仍是待实现项，不能把结构有效等同于已脱壳。
+
 ## 1. 架构决策摘要
 
 ### 1.1 目标
