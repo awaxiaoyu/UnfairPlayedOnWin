@@ -139,6 +139,25 @@ def dispatch(request: dict[str, Any]) -> Any:
         result["sizeBytes"] = destination.stat().st_size
         return result
 
+    if method == "container.push":
+        udid = required_text(params, "udid")
+        bundle_id = required_text(params, "bundleId")
+        local_file = Path(required_text(params, "localFile")).resolve(strict=True)
+        remote_path = required_text(params, "relativePath").replace("\\", "/")
+        if not local_file.is_file():
+            raise ValueError("'localFile' must point to an existing file.")
+        if remote_path.startswith("/") or any(part in (".", "..") for part in remote_path.split("/")):
+            raise ValueError("'relativePath' must stay inside the app container.")
+        if "/" in remote_path and not remote_path.startswith("Documents/"):
+            raise ValueError("'relativePath' may only use the Documents directory.")
+        return asyncio.run(run_cli(
+            "--no-color", "developer", "core-device", "write-file",
+            "appDataContainer", remote_path, str(local_file),
+            "--identifier", bundle_id,
+            "--udid", udid,
+            timeout=900,
+        ))
+
     raise ValueError(f"Unsupported method: {method!r}.")
 
 

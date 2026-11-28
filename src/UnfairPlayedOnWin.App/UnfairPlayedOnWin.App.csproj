@@ -1,12 +1,15 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\Unfairplayed.Windows.Core\Unfairplayed.Windows.Core.csproj" />
+    <ProjectReference Include="..\UnfairPlayedOnWin.Core\UnfairPlayedOnWin.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="..\..\device-agent\agent.py"
              Link="device-agent\agent.py"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\carrier-template-unsigned.ipa"
+             Link="assets\carrier-template-unsigned.ipa"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

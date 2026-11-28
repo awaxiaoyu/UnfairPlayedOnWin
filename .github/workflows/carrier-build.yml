@@ -1,10 +1,10 @@
-name: Build signed iOS helper
+name: Build signed iOS Carrier
 
 on:
   push:
     paths:
-      - .github/workflows/helper-build.yml
-      - build/helper-build.sh
+      - .github/workflows/carrier-build.yml
+      - build/carrier-build.sh
   workflow_dispatch:
     inputs:
       task_id:
@@ -19,8 +19,8 @@ on:
         description: SHA-256 of the encrypted input IPA
         required: true
         type: string
-      helper_bundle_id:
-        description: Registered helper App ID covered by the signing profile
+      carrier_bundle_id:
+        description: Registered Carrier App ID covered by the signing profile
         required: true
         type: string
       validate_only:
@@ -41,9 +41,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Check macOS Bash syntax
-        run: bash -n ./build/helper-build.sh
+        run: bash -n ./build/carrier-build.sh
 
-  build-helper:
+  build-Carrier:
     if: github.event_name == 'workflow_dispatch' && inputs.validate_only != true
     needs: validate
     runs-on: macos-latest
@@ -53,7 +53,7 @@ jobs:
       TASK_ID: ${{ inputs.task_id }}
       INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
       INPUT_SHA256: ${{ inputs.input_sha256 }}
-      HELPER_BUNDLE_ID: ${{ inputs.helper_bundle_id }}
+      carrier_bundle_id: ${{ inputs.carrier_bundle_id }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
       APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -62,23 +62,23 @@ jobs:
       - name: Checkout workflow repository
         uses: actions/checkout@v7
 
-      - name: Checkout pinned iOS helper source
+      - name: Checkout pinned iOS Carrier source
         uses: actions/checkout@v7
         with:
           repository: Lynnette177/Unfairplayed
           ref: 50c7cab500cfeff2dfee38ed51fba7efc17e7cf9
           path: upstream
 
-      - name: Download and build signed helper IPA
+      - name: Download and build signed Carrier IPA
         shell: bash
         env:
-          OUTPUT_DIRECTORY: ${{ runner.temp }}/helper-output
-        run: bash ./build/helper-build.sh
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/carrier-output
+        run: bash ./build/carrier-build.sh
 
-      - name: Upload helper artifact
+      - name: Upload Carrier artifact
         uses: actions/upload-artifact@v7
         with:
-          name: helper-${{ inputs.task_id }}
-          path: ${{ runner.temp }}/helper-output/
+          name: carrier-${{ inputs.task_id }}
+          path: ${{ runner.temp }}/carrier-output/
           if-no-files-found: error
           retention-days: 1

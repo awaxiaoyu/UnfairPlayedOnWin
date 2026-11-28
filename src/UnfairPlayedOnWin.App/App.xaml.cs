@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace Unfairplayed.Windows.App;
+namespace UnfairPlayedOnWin.App;
 
 public partial class App : Application
 {

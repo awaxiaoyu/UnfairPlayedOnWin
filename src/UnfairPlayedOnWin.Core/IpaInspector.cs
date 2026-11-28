@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 
-namespace Unfairplayed.Windows.Core;
+namespace UnfairPlayedOnWin.Core;
 
 /// <summary>
 /// Performs a non-extracting structural check of an IPA and fingerprints the original file.

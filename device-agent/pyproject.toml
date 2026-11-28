@@ -1,7 +1,7 @@
 [project]
 name = "unfairplayed-windows-device-agent"
 version = "0.1.0"
-description = "USB iOS device adapter for Unfairplayed.Windows"
+description = "USB iOS device adapter for UnfairPlayedOnWin"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "pymobiledevice3==11.63.0",

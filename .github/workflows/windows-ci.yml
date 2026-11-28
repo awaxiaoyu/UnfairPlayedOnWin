@@ -23,18 +23,18 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore
-        run: dotnet restore .\Unfairplayed.Windows.slnx
+        run: dotnet restore .\UnfairPlayedOnWin.slnx
 
       - name: Test
-        run: dotnet test .\Unfairplayed.Windows.slnx -c Release --no-restore
+        run: dotnet test .\UnfairPlayedOnWin.slnx -c Release --no-restore
 
       - name: Publish x64
-        run: dotnet publish .\src\Unfairplayed.Windows.App\Unfairplayed.Windows.App.csproj -c Release -r win-x64 --self-contained true -o .\artifacts\Unfairplayed.Windows
+        run: dotnet publish .\src\UnfairPlayedOnWin.App\UnfairPlayedOnWin.App.csproj -c Release -r win-x64 --self-contained true -o .\artifacts\UnfairPlayedOnWin
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v7
         with:
-          name: Unfairplayed.Windows-win-x64
-          path: .\artifacts\Unfairplayed.Windows\
+          name: UnfairPlayedOnWin-win-x64
+          path: .\artifacts\UnfairPlayedOnWin\
           if-no-files-found: error
           retention-days: 7

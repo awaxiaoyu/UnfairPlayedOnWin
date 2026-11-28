@@ -1,4 +1,4 @@
-namespace Unfairplayed.Windows.Core;
+namespace UnfairPlayedOnWin.Core;
 
 public sealed record IpaInspectionResult(
     string Path,

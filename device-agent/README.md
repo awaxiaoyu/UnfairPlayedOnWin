@@ -21,7 +21,7 @@ Developer services require Developer Mode and a mounted Developer Disk Image. On
 pymobiledevice3 mounter auto-mount --udid <UDID>
 ```
 
-`container.pull` reads through CoreDevice's `appDataContainer` file domain. App Store-signed apps are not container-accessible; the helper must be installed with a development profile.
+`container.pull` reads through CoreDevice's `appDataContainer` file domain. App Store-signed apps are not container-accessible; the Carrier must be installed with a development profile.
 
 ## Protocol
 
@@ -33,4 +33,5 @@ Methods currently implemented:
 - `device.list`
 - `app.install`
 - `app.launch`
+- `container.push`
 - `container.pull`

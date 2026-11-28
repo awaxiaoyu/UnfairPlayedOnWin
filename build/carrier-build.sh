@@ -9,7 +9,7 @@ fail() {
 [[ -n "${TASK_ID:-}" ]] || fail "task_id is missing"
 [[ -n "${INPUT_RELEASE_TAG:-}" ]] || fail "release_tag is missing"
 [[ -n "${INPUT_SHA256:-}" ]] || fail "input_sha256 is missing"
-[[ -n "${HELPER_BUNDLE_ID:-}" ]] || fail "helper_bundle_id is missing"
+[[ -n "${carrier_bundle_id:-}" ]] || fail "carrier_bundle_id is missing"
 [[ -n "${GH_TOKEN:-}" ]] || fail "GitHub token is missing"
 [[ -n "${APPLE_TEAM_ID:-}" ]] || fail "APPLE_TEAM_ID secret is missing"
 [[ -n "${APPLE_CERTIFICATE_BASE64:-}" ]] || fail "APPLE_CERTIFICATE_BASE64 secret is missing"
@@ -22,10 +22,10 @@ fail() {
 [[ "$TASK_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || fail "task_id must be a UUID"
 [[ "$INPUT_RELEASE_TAG" == "task-$TASK_ID" ]] || fail "release_tag must be task-<task_id>"
 [[ "$INPUT_SHA256" =~ ^[0-9a-fA-F]{64}$ ]] || fail "input_sha256 must be a SHA-256 hex digest"
-[[ "$HELPER_BUNDLE_ID" =~ ^[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+$ ]] || fail "helper_bundle_id is invalid"
+[[ "$carrier_bundle_id" =~ ^[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+$ ]] || fail "carrier_bundle_id is invalid"
 [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || fail "APPLE_TEAM_ID must contain 10 uppercase letters/digits"
 
-WORK_DIR="$(mktemp -d "$RUNNER_TEMP/unfairplayed-helper.XXXXXX")"
+WORK_DIR="$(mktemp -d "$RUNNER_TEMP/unfairplayed-Carrier.XXXXXX")"
 KEYCHAIN_PATH="$RUNNER_TEMP/unfairplayed-$TASK_ID.keychain-db"
 KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
 KEYCHAIN_CREATED=0
@@ -78,16 +78,16 @@ PY
 )"
 
 [[ "$PROFILE_TEAM" == "$APPLE_TEAM_ID" ]] || fail "provisioning profile Team ID does not match APPLE_TEAM_ID"
-[[ "$PROFILE_DEBUG" == "true" ]] || fail "provisioning profile must grant get-task-allow for this development helper"
+[[ "$PROFILE_DEBUG" == "true" ]] || fail "provisioning profile must grant get-task-allow for this development Carrier"
 [[ -n "$PROFILE_APP_PREFIX" ]] || fail "provisioning profile has no ApplicationIdentifierPrefix"
 APP_IDENTIFIER_PREFIX="$PROFILE_APP_PREFIX."
 if [[ "$PROFILE_APP_ID" == *"*" ]]; then
   prefix="${PROFILE_APP_ID%\*}"
-  candidate_app_id="$APP_IDENTIFIER_PREFIX$HELPER_BUNDLE_ID"
+  candidate_app_id="$APP_IDENTIFIER_PREFIX$carrier_bundle_id"
   [[ "${candidate_app_id:0:${#prefix}}" == "$prefix" ]] ||
-    fail "helper_bundle_id is outside the profile App ID wildcard"
+    fail "carrier_bundle_id is outside the profile App ID wildcard"
 else
-  [[ "$PROFILE_APP_ID" == "$APP_IDENTIFIER_PREFIX$HELPER_BUNDLE_ID" ]] || fail "helper_bundle_id does not match the provisioning profile App ID"
+  [[ "$PROFILE_APP_ID" == "$APP_IDENTIFIER_PREFIX$carrier_bundle_id" ]] || fail "carrier_bundle_id does not match the provisioning profile App ID"
 fi
 (( PROFILE_EXPIRATION_EPOCH > $(date '+%s') )) || fail "provisioning profile is expired"
 /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices:0' "$PROFILE_PLIST" >/dev/null 2>&1 ||
@@ -131,7 +131,7 @@ xcodebuild \
   -configuration Debug \
   -destination 'generic/platform=iOS' \
   -derivedDataPath "$BUILD_DIRECTORY" \
-  PRODUCT_BUNDLE_IDENTIFIER="$HELPER_BUNDLE_ID" \
+  PRODUCT_BUNDLE_IDENTIFIER="$carrier_bundle_id" \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
   CODE_SIGN_STYLE=Manual \
   CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
@@ -142,24 +142,24 @@ xcodebuild \
 APP_PATH="$BUILD_DIRECTORY/Build/Products/Debug-iphoneos/Unfairplayed.app"
 [[ -d "$APP_PATH" ]] || fail "Xcode did not produce Unfairplayed.app"
 BUILT_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
-[[ "$BUILT_BUNDLE_ID" == "$HELPER_BUNDLE_ID" ]] || fail "built helper Bundle ID mismatch"
-[[ -s "$APP_PATH/embedded.mobileprovision" ]] || fail "built helper is missing its embedded provisioning profile"
+[[ "$BUILT_BUNDLE_ID" == "$carrier_bundle_id" ]] || fail "built Carrier Bundle ID mismatch"
+[[ -s "$APP_PATH/embedded.mobileprovision" ]] || fail "built Carrier is missing its embedded provisioning profile"
 codesign --verify --strict --deep "$APP_PATH"
 
 IPA_ROOT="$WORK_DIR/ipa"
 mkdir -p "$IPA_ROOT/Payload"
 ditto "$APP_PATH" "$IPA_ROOT/Payload/Unfairplayed.app"
-ditto -c -k --sequesterRsrc --keepParent "$IPA_ROOT/Payload" "$OUTPUT_DIRECTORY/helper.ipa"
-unzip -t "$OUTPUT_DIRECTORY/helper.ipa" >/dev/null
-helper_sha="$(shasum -a 256 "$OUTPUT_DIRECTORY/helper.ipa" | awk '{print $1}')"
+ditto -c -k --sequesterRsrc --keepParent "$IPA_ROOT/Payload" "$OUTPUT_DIRECTORY/carrier.ipa"
+unzip -t "$OUTPUT_DIRECTORY/carrier.ipa" >/dev/null
+carrier_sha="$(shasum -a 256 "$OUTPUT_DIRECTORY/carrier.ipa" | awk '{print $1}')"
 
 cat > "$OUTPUT_DIRECTORY/manifest.json" <<EOF
 {
   "schemaVersion": 1,
   "taskId": "$TASK_ID",
   "inputSha256": "$actual_input_sha_lower",
-  "helperIpaSha256": "$helper_sha",
-  "helperBundleId": "$HELPER_BUNDLE_ID",
+  "carrierIpaSha256": "$carrier_sha",
+  "CarrierBundleId": "$carrier_bundle_id",
   "teamId": "$APPLE_TEAM_ID",
   "profileUuid": "$PROFILE_UUID",
   "sourceRepository": "Lynnette177/Unfairplayed",
@@ -168,4 +168,4 @@ cat > "$OUTPUT_DIRECTORY/manifest.json" <<EOF
 }
 EOF
 
-printf 'helper IPA ready: %s\n' "$helper_sha"
+printf 'Carrier IPA ready: %s\n' "$carrier_sha"

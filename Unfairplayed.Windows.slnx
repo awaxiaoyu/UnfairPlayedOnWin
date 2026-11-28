@@ -1,9 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Unfairplayed.Windows.App/Unfairplayed.Windows.App.csproj" />
-    <Project Path="src/Unfairplayed.Windows.Core/Unfairplayed.Windows.Core.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Unfairplayed.Windows.Core.Tests/Unfairplayed.Windows.Core.Tests.csproj" />
-  </Folder>
-</Solution>

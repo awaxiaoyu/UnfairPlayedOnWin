@@ -1,4 +1,4 @@
-name: Build unsigned helper template
+name: Build unsigned Carrier template
 
 on:
   workflow_dispatch:
@@ -14,24 +14,24 @@ jobs:
       - name: Checkout workflow repository
         uses: actions/checkout@v7
 
-      - name: Checkout pinned iOS helper source
+      - name: Checkout pinned iOS Carrier source
         uses: actions/checkout@v7
         with:
           repository: Lynnette177/Unfairplayed
           ref: 50c7cab500cfeff2dfee38ed51fba7efc17e7cf9
           path: upstream
 
-      - name: Build unsigned helper template IPA
+      - name: Build unsigned Carrier template IPA
         shell: bash
         env:
-          OUTPUT_DIRECTORY: ${{ runner.temp }}/helper-template
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/carrier-template
           RUNNER_TEMP: ${{ runner.temp }}
-        run: bash ./build/helper-template-build.sh
+        run: bash ./build/carrier-template-build.sh
 
-      - name: Upload unsigned helper
+      - name: Upload unsigned Carrier
         uses: actions/upload-artifact@v7
         with:
-          name: helper-unsigned
-          path: ${{ runner.temp }}/helper-template/
+          name: carrier-unsigned
+          path: ${{ runner.temp }}/carrier-template/
           if-no-files-found: error
           retention-days: 7

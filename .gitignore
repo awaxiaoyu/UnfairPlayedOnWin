@@ -20,3 +20,5 @@ __pycache__/
 *.mobileprovision
 *.log
 artifacts/
+!assets/
+!assets/*.ipa

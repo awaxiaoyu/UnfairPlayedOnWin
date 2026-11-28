@@ -35,7 +35,7 @@ xcodebuild \
 
 [[ -d "$APP_PATH" ]] || fail "Xcode did not produce Unfairplayed.app"
 ditto "$APP_PATH" "$IPA_DIR/Payload/Unfairplayed.app"
-ditto -c -k --sequesterRsrc --keepParent "$IPA_DIR/Payload" "$OUTPUT_DIRECTORY/helper-unsigned.ipa"
-unzip -t "$OUTPUT_DIRECTORY/helper-unsigned.ipa" >/dev/null
+ditto -c -k --sequesterRsrc --keepParent "$IPA_DIR/Payload" "$OUTPUT_DIRECTORY/carrier-template-unsigned.ipa"
+unzip -t "$OUTPUT_DIRECTORY/carrier-template-unsigned.ipa" >/dev/null
 
-printf 'unsigned helper IPA ready: %s\n' "$OUTPUT_DIRECTORY/helper-unsigned.ipa"
+printf 'unsigned Carrier IPA ready: %s\n' "$OUTPUT_DIRECTORY/carrier-template-unsigned.ipa"

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UnfairPlayedOnWin.App/UnfairPlayedOnWin.App.csproj" />
+    <Project Path="src/UnfairPlayedOnWin.Core/UnfairPlayedOnWin.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UnfairPlayedOnWin.Core.Tests/UnfairPlayedOnWin.Core.Tests.csproj" />
+  </Folder>
+</Solution>

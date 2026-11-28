@@ -1,11 +1,11 @@
-﻿<Window x:Class="Unfairplayed.Windows.App.MainWindow"
+<Window x:Class="UnfairPlayedOnWin.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Unfairplayed.Windows.App"
+        xmlns:local="clr-namespace:UnfairPlayedOnWin.App"
         mc:Ignorable="d"
-        Title="Unfairplayed" Height="720" Width="1180"
+        Title="UnfairPlayedOnWin" Height="720" Width="1180"
         MinHeight="620" MinWidth="980"
         WindowStartupLocation="CenterScreen"
         Closed="Window_Closed"
@@ -30,23 +30,17 @@
         <Border Grid.Column="0" Background="#17242D">
             <DockPanel Margin="20">
                 <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="UNFAIRPLAYED" Foreground="White"
-                               FontSize="17" FontWeight="Bold" Margin="0,4,0,30"/>
+                    <TextBlock Text="UNFAIRPLAYEDONWIN" Foreground="White"
+                               FontSize="15" FontWeight="Bold" Margin="0,4,0,30"/>
                     <TextBlock Text="工作空间" Foreground="#83939E" FontSize="11"
                                FontWeight="SemiBold" Margin="8,0,0,10"/>
                     <Border Background="#27443F" CornerRadius="7" Padding="10,9">
-                        <TextBlock Text="本地 IPA" Foreground="White" FontSize="13"/>
+                        <TextBlock Text="目标 IPA" Foreground="White" FontSize="13"/>
                     </Border>
-                    <TextBlock Text="应用搜索" Foreground="#D3DDE2" FontSize="13"
-                               Margin="10,17,0,0"/>
-                    <TextBlock Text="设备与任务" Foreground="#D3DDE2" FontSize="13"
-                               Margin="10,17,0,0"/>
-                    <TextBlock Text="设置" Foreground="#D3DDE2" FontSize="13"
-                               Margin="10,17,0,0"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,5">
                     <Border Height="1" Background="#34434C" Margin="0,0,0,13"/>
-                    <TextBlock x:Name="DeviceStatusText" Text="设备服务未检查"
+                    <TextBlock x:Name="DeviceStatusText" Text="设备验证未启用"
                                Foreground="#A8B5BC" FontSize="11"
                                TextWrapping="Wrap"/>
                 </StackPanel>
@@ -63,52 +57,21 @@
 
             <Grid Grid.Row="0" Margin="0,0,0,22">
                 <StackPanel>
-                    <TextBlock Text="本地 IPA" Foreground="{StaticResource Ink}"
+                    <TextBlock Text="生成未签名 Carrier IPA" Foreground="{StaticResource Ink}"
                                FontSize="26" FontWeight="SemiBold"/>
-                    <TextBlock Text="导入并检查 IPA；设备和构建任务状态会显示在这里。"
+                    <TextBlock Text="导入目标 IPA，直接生成可用 AltStore/SideStore 签名的 Carrier IPA。"
                                Foreground="{StaticResource Muted}" FontSize="13"
                                Margin="0,6,0,0"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                            VerticalAlignment="Center">
-                    <Button x:Name="RefreshDevicesButton" Content="刷新设备"
-                            Click="RefreshDevices_Click" Margin="0,0,9,0"
-                            Background="White" Foreground="{StaticResource Ink}"/>
-                    <Button x:Name="ImportIpaButton" Content="导入 IPA"
-                            Click="ImportIpa_Click"
-                            Background="{StaticResource Brand}" Foreground="White"/>
-                </StackPanel>
+                <Button x:Name="ImportIpaButton" Content="导入 IPA"
+                        Click="ImportIpa_Click" HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Background="{StaticResource Brand}" Foreground="White"/>
             </Grid>
-
-            <Border Grid.Row="1" Background="White" CornerRadius="10"
-                    Padding="16" Margin="0,0,0,16">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Ellipse Width="9" Height="9" Fill="#C58A2A"
-                             VerticalAlignment="Center" Margin="0,0,11,0"/>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock x:Name="DeviceHeadline" Text="尚未检测设备"
-                                   Foreground="{StaticResource Ink}" FontWeight="Medium"/>
-                        <TextBlock x:Name="DeviceDetail" Text="连接并解锁 iPhone，然后刷新设备列表"
-                                   Foreground="{StaticResource Muted}" FontSize="12"
-                                   Margin="0,3,0,0"/>
-                        <ComboBox x:Name="DeviceList" DisplayMemberPath="Udid"
-                                  Visibility="Collapsed" Margin="0,7,0,0"
-                                  MinWidth="300" HorizontalAlignment="Left"/>
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Text="USB · Windows"
-                               Foreground="{StaticResource Muted}" FontSize="11"
-                               VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
 
             <Grid Grid.Row="2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.7*"/>
+                    <ColumnDefinition Width="1.5*"/>
                     <ColumnDefinition Width="1*"/>
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Background="White" CornerRadius="10"
@@ -124,13 +87,14 @@
                             <ColumnDefinition Width="130"/>
                             <ColumnDefinition Width="120"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="应用" Foreground="{StaticResource Muted}" FontSize="11"/>
+                        <TextBlock Text="目标 IPA" Foreground="{StaticResource Muted}" FontSize="11"/>
                         <TextBlock Grid.Column="1" Text="文件大小" Foreground="{StaticResource Muted}" FontSize="11"/>
                         <TextBlock Grid.Column="2" Text="状态" Foreground="{StaticResource Muted}" FontSize="11"/>
                     </Grid>
                     <Border Grid.Row="1" BorderBrush="#E8ECEF" BorderThickness="0,1,0,0">
                         <ListBox x:Name="IpaList" BorderThickness="0"
                                  Background="Transparent"
+                                 SelectionChanged="IpaList_SelectionChanged"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
@@ -167,87 +131,94 @@
                                 IsHitTestVisible="False">
                         <TextBlock Text="还没有导入 IPA" Foreground="#43515B"
                                    FontSize="16" HorizontalAlignment="Center"/>
-                        <TextBlock Text="选择一个本地 .ipa 文件开始检查"
+                        <TextBlock Text="选择一个本地 .ipa 文件作为目标"
                                    Foreground="{StaticResource Muted}" FontSize="12"
                                    Margin="0,7,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                     </Grid>
                 </Border>
 
-                <Border Grid.Column="1" Background="White" CornerRadius="10"
-                        BorderBrush="#E5E9EC" BorderThickness="1" Padding="16">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="设备操作" Foreground="{StaticResource Ink}"
-                                   FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Grid.Row="1"
-                                   Text="使用已签名且已嵌入目标 IPA 的辅助 App。"
-                                   Foreground="{StaticResource Muted}" FontSize="11"
-                                   TextWrapping="Wrap" Margin="0,5,0,14"/>
-
-                        <StackPanel Grid.Row="2" Margin="0,0,0,10">
-                            <TextBlock Text="辅助 App IPA" Foreground="#53616B" FontSize="11"
+                <StackPanel Grid.Column="1">
+                    <Border Background="White" CornerRadius="10"
+                            BorderBrush="#E5E9EC" BorderThickness="1" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="一键生成" Foreground="{StaticResource Ink}"
+                                       FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="已内置 Carrier 模板，无需额外选择。"
+                                       Foreground="{StaticResource Muted}" FontSize="11"
+                                       TextWrapping="Wrap" Margin="0,5,0,14"/>
+                            <TextBlock Text="当前目标" Foreground="#53616B" FontSize="11"
                                        Margin="0,0,0,5"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="HelperIpaPath" IsReadOnly="True"
-                                         VerticalContentAlignment="Center" Padding="7,5"
-                                         ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                <Button Grid.Column="1" Content="选择…" Padding="9,5"
-                                        Click="BrowseHelper_Click" Margin="6,0,0,0"/>
-                            </Grid>
+                            <TextBlock x:Name="SelectedTargetText" Text="未选择"
+                                       Foreground="#25333D" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,0,0,14"/>
+                            <Button x:Name="BuildCarrierButton" Content="生成未签名 Carrier IPA"
+                                    Click="BuildCarrier_Click"
+                                    Background="{StaticResource Brand}" Foreground="White"
+                                    FontSize="14" Padding="14,12" IsEnabled="False"/>
+                            <TextBlock Text="产物交给 AltStore/SideStore 手动签名安装。"
+                                       Foreground="{StaticResource Muted}" FontSize="11"
+                                       TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            <TextBox x:Name="OperationLog" Margin="0,13,0,0"
+                                     Height="150" IsReadOnly="True" AcceptsReturn="True"
+                                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     HorizontalScrollBarVisibility="Disabled"
+                                     BorderBrush="#E8ECEF" Background="#FAFBFC"
+                                     Padding="8" FontSize="11"/>
                         </StackPanel>
+                    </Border>
 
-                        <StackPanel Grid.Row="3" Margin="0,0,0,10">
-                            <TextBlock Text="辅助 App Bundle ID" Foreground="#53616B" FontSize="11"
+                    <Expander Margin="0,12,0,0" Background="White" Header="设备验证（可选）"
+                              Foreground="{StaticResource Ink}" IsExpanded="False">
+                        <StackPanel Margin="16,0,16,16">
+                            <TextBlock x:Name="DeviceHeadline" Text="尚未检测设备"
+                                       Foreground="{StaticResource Ink}" FontWeight="Medium"/>
+                            <TextBlock x:Name="DeviceDetail" Text="连接并解锁 iPhone 后可刷新设备"
+                                       Foreground="{StaticResource Muted}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,3,0,7"/>
+                            <ComboBox x:Name="DeviceList" DisplayMemberPath="Udid"
+                                      Visibility="Collapsed" Margin="0,0,0,7"
+                                      MinWidth="260" HorizontalAlignment="Stretch"/>
+                            <Button x:Name="RefreshDevicesButton" Content="刷新设备"
+                                    Click="RefreshDevices_Click" Margin="0,0,0,10"
+                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
+                            <TextBlock Text="已生成 Carrier IPA" Foreground="#53616B" FontSize="11"
                                        Margin="0,0,0,5"/>
-                            <TextBox x:Name="HelperBundleId" Padding="7,5"
-                                     VerticalContentAlignment="Center"
-                                     ToolTip="例如 dev.example.unfairplayed.helper"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="4" Margin="0,0,0,13">
+                            <TextBox x:Name="CarrierIpaPath" IsReadOnly="True" Padding="7,5"
+                                     Margin="0,0,0,8"
+                                     ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <TextBlock Text="目标 IPA" Foreground="#53616B" FontSize="11"
+                                       Margin="0,0,0,5"/>
+                            <TextBox x:Name="TargetIpaPath" IsReadOnly="True" Padding="7,5"
+                                     Margin="0,0,0,8"
+                                     ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <TextBlock Text="Carrier Bundle ID" Foreground="#53616B" FontSize="11"
+                                       Margin="0,0,0,5"/>
+                            <TextBox x:Name="CarrierBundleId" Padding="7,5"
+                                     Margin="0,0,0,8"
+                                     ToolTip="例如 dev.example.unfairplayed.carrier"/>
                             <TextBlock Text="设备输出文件名" Foreground="#53616B" FontSize="11"
                                        Margin="0,0,0,5"/>
                             <TextBox x:Name="OutputFileName" Text="App-decrypted.ipa"
-                                     Padding="7,5" VerticalContentAlignment="Center"
-                                     ToolTip="对应 Documents/Decrypted/ 中生成的 IPA 文件名"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="5">
-                            <Button x:Name="InstallHelperButton" Content="安装辅助 App"
-                                    Click="InstallHelper_Click" Margin="0,0,0,7"
-                                    Background="#EAF2EF" Foreground="#1E735F"/>
+                                     Padding="7,5" Margin="0,0,0,10"/>
+                            <Button x:Name="InstallCarrierButton" Content="安装已签名 Carrier"
+                                    Click="InstallCarrier_Click" Margin="0,0,0,7"
+                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
+                            <Button x:Name="PushTargetButton" Content="推送外部 IPA（实验，不推荐）"
+                                    Click="PushTarget_Click" Margin="0,0,0,7"
+                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
                             <Button x:Name="LaunchExportButton" Content="启动设备端导出"
                                     Click="LaunchExport_Click" Margin="0,0,0,7"
-                                    Background="#EAF2EF" Foreground="#1E735F"/>
-                            <Button x:Name="PullExportButton" Content="拉取并检查结果"
+                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
+                            <Button x:Name="PullExportButton" Content="拉取并检查设备结果"
                                     Click="PullExport_Click"
                                     Background="{StaticResource Brand}" Foreground="White"/>
                         </StackPanel>
-
-                        <TextBox x:Name="OperationLog" Grid.Row="6" Margin="0,13,0,0"
-                                 IsReadOnly="True" AcceptsReturn="True"
-                                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                 HorizontalScrollBarVisibility="Disabled"
-                                 BorderBrush="#E8ECEF" Background="#FAFBFC"
-                                 Padding="8" FontSize="11"/>
-                    </Grid>
-                </Border>
+                    </Expander>
+                </StackPanel>
             </Grid>
 
-            <TextBlock x:Name="FooterStatus" Grid.Row="3"
+            <TextBlock x:Name="FooterStatus" Grid.Row="2"
                        Text="就绪" Foreground="{StaticResource Muted}"
                        FontSize="11" Margin="2,12,0,0"/>
         </Grid>

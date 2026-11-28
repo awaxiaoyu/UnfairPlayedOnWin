@@ -1,8 +1,8 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
-using Unfairplayed.Windows.Core;
+using UnfairPlayedOnWin.Core;
 
-namespace Unfairplayed.Windows.Core.Tests;
+namespace UnfairPlayedOnWin.Core.Tests;
 
 public sealed class IpaInspectorTests : IDisposable
 {

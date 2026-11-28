@@ -4,9 +4,9 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
-using Unfairplayed.Windows.Core;
+using UnfairPlayedOnWin.Core;
 
-namespace Unfairplayed.Windows.App;
+namespace UnfairPlayedOnWin.App;
 
 public partial class MainWindow : Window
 {
@@ -14,8 +14,11 @@ public partial class MainWindow : Window
         new(@"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$", RegexOptions.CultureInvariant);
 
     private readonly IpaInspector _ipaInspector = new();
+    private readonly CarrierIpaBuilder _carrierBuilder = new();
     private readonly DeviceAgentClient _deviceAgent = new();
     private readonly ObservableCollection<IpaRow> _items = [];
+    private string BuiltInCarrierTemplate =>
+        Path.Combine(AppContext.BaseDirectory, "assets", "carrier-template-unsigned.ipa");
 
     public MainWindow()
     {
@@ -56,6 +59,10 @@ public partial class MainWindow : Window
             }
 
             FooterStatus.Text = $"已检查 {_items.Count} 个 IPA 文件。当前仅完成归档结构与 SHA-256 检查。";
+            if (_items.Count > 0 && IpaList.SelectedIndex < 0)
+            {
+                IpaList.SelectedIndex = 0;
+            }
         }
         catch (IpaInspectionException exception)
         {
@@ -122,29 +129,91 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BrowseHelper_Click(object sender, RoutedEventArgs e)
+    private async void BuildCarrier_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog
+        var templatePath = BuiltInCarrierTemplate;
+        var targetPath = (IpaList.SelectedItem as IpaRow)?.Path ?? string.Empty;
+        if (!File.Exists(templatePath))
         {
-            Title = "选择已签名的辅助 App IPA",
-            Filter = "iOS App Archive (*.ipa)|*.ipa",
-            CheckFileExists = true
-        };
+            ShowOperationError($"内置 Carrier 模板缺失：{templatePath}");
+            return;
+        }
 
-        if (dialog.ShowDialog(this) == true)
+        if (!File.Exists(targetPath))
         {
-            HelperIpaPath.Text = dialog.FileName;
+            ShowOperationError("请先导入并选择一个目标 IPA。");
+            return;
+        }
+
+        var suggestedName = $"{Path.GetFileNameWithoutExtension(targetPath)}-carrier-unsigned.ipa";
+        var dialog = new SaveFileDialog
+        {
+            Title = "保存未签名 Carrier IPA",
+            FileName = suggestedName,
+            DefaultExt = ".ipa",
+            AddExtension = true,
+            Filter = "iOS App Archive (*.ipa)|*.ipa",
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        SetDeviceActionsEnabled(false);
+        AppendOperationLog("正在嵌入目标 App 并生成未签名 Carrier IPA…");
+        try
+        {
+            var result = await _carrierBuilder.BuildAsync(templatePath, targetPath, dialog.FileName);
+            var inspected = await _ipaInspector.InspectAsync(result.Path);
+            if (_items.All(item => !string.Equals(item.Path, inspected.Path, StringComparison.OrdinalIgnoreCase)))
+            {
+                _items.Add(IpaRow.From(inspected));
+            }
+
+            UpdateEmptyState();
+            CarrierIpaPath.Text = result.Path;
+            TargetIpaPath.Text = targetPath;
+            OutputFileName.Text = $"{result.EmbeddedAppName}-PARTIAL.ipa";
+            AppendOperationLog(
+                $"已生成：{result.Path}（{result.SizeBytes:N0} bytes，嵌入 {result.EmbeddedAppName}，复制 SINF {result.ReplicatedSinfPaths} 处）。");
+            AppendOperationLog("下一步：用 AltStore/SideStore 手动签名安装；启动后以设备日志中的 [DECRYPTED] 为准。");
+            FooterStatus.Text = $"未签名 Carrier 已生成：{result.Path}";
+        }
+        catch (Exception exception) when (exception is CarrierBuildException or IpaInspectionException or IOException)
+        {
+            AppendOperationLog("生成失败：" + exception.Message);
+            ShowOperationError(exception.Message);
+        }
+        finally
+        {
+            SetDeviceActionsEnabled(true);
         }
     }
 
-    private async void InstallHelper_Click(object sender, RoutedEventArgs e)
+    private void IpaList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (IpaList.SelectedItem is not IpaRow row)
+        {
+            SelectedTargetText.Text = "未选择";
+            BuildCarrierButton.IsEnabled = false;
+            return;
+        }
+
+        SelectedTargetText.Text = $"{row.DisplayName}\n{row.Path}";
+        TargetIpaPath.Text = row.Path;
+        OutputFileName.Text = $"{Path.GetFileNameWithoutExtension(row.Path)}-decrypted.ipa";
+        BuildCarrierButton.IsEnabled = true;
+    }
+
+    private async void InstallCarrier_Click(object sender, RoutedEventArgs e)
     {
         if (!TryGetDeviceOperationInputs(out var device, out var bundleId))
         {
             return;
         }
 
-        var ipaPath = HelperIpaPath.Text.Trim();
+        var ipaPath = CarrierIpaPath.Text.Trim();
         if (!File.Exists(ipaPath) || !string.Equals(Path.GetExtension(ipaPath), ".ipa",
                 StringComparison.OrdinalIgnoreCase))
         {
@@ -204,6 +273,56 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void PushTarget_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryGetDeviceOperationInputs(out var device, out var bundleId))
+        {
+            return;
+        }
+
+        var ipaPath = TargetIpaPath.Text.Trim();
+        if (!File.Exists(ipaPath) ||
+            !string.Equals(Path.GetExtension(ipaPath), ".ipa", StringComparison.OrdinalIgnoreCase))
+        {
+            ShowOperationError("请先选择待处理的加密 IPA。");
+            return;
+        }
+
+        var remoteName = Path.GetFileName(ipaPath);
+        SetDeviceActionsEnabled(false);
+        AppendOperationLog($"推送 {remoteName} 到辅助 App Documents…");
+        try
+        {
+            await _deviceAgent.PushDocumentAsync(
+                device.Udid,
+                bundleId,
+                $"Documents/{remoteName}",
+                ipaPath);
+            AppendOperationLog("目标 IPA 已写入设备 Documents。");
+
+            var result = await _deviceAgent.LaunchAsync(
+                device.Udid,
+                bundleId,
+                new Dictionary<string, string>
+                {
+                    ["FPD_AUTORUN"] = "ipa",
+                    ["FPD_INPUT"] = remoteName,
+                    ["FPD_EXIT"] = "1"
+                });
+            AppendOperationLog("已启动外部 IPA 处理：" + result.Output);
+            FooterStatus.Text = "目标 IPA 已推送，设备端正在处理。";
+        }
+        catch (DeviceAgentException exception)
+        {
+            AppendOperationLog("推送或启动失败：" + exception.Message);
+            ShowOperationError(exception.Message);
+        }
+        finally
+        {
+            SetDeviceActionsEnabled(true);
+        }
+    }
+
     private async void PullExport_Click(object sender, RoutedEventArgs e)
     {
         if (!TryGetDeviceOperationInputs(out var device, out var bundleId))
@@ -250,7 +369,7 @@ public partial class MainWindow : Window
             UpdateEmptyState();
 
             AppendOperationLog($"已拉回并通过 IPA 归档结构检查（{result.SizeBytes ?? inspected.SizeBytes:N0} bytes）。");
-            AppendOperationLog("注意：当前版本尚未实现 Mach-O cryptid 全架构校验，因此不据此标记为完整脱壳。");
+            AppendOperationLog("注意：当前版本尚未实现 Mach-O cryptid 全架构校验；成功必须同时满足设备日志全部 [DECRYPTED] 且本地 cryptid=0。");
             FooterStatus.Text = $"设备结果已保存：{dialog.FileName}";
         }
         catch (Exception exception) when (exception is DeviceAgentException or IpaInspectionException or IOException)
@@ -268,7 +387,7 @@ public partial class MainWindow : Window
     {
         device = DeviceList.SelectedItem as DeviceInfo
                  ?? new DeviceInfo(string.Empty, string.Empty, false);
-        bundleId = HelperBundleId.Text.Trim();
+        bundleId = CarrierBundleId.Text.Trim();
 
         if (string.IsNullOrEmpty(device.Udid))
         {
@@ -288,7 +407,9 @@ public partial class MainWindow : Window
     private void SetDeviceActionsEnabled(bool enabled)
     {
         RefreshDevicesButton.IsEnabled = enabled;
-        InstallHelperButton.IsEnabled = enabled;
+        BuildCarrierButton.IsEnabled = enabled && IpaList.SelectedItem is not null;
+        InstallCarrierButton.IsEnabled = enabled;
+        PushTargetButton.IsEnabled = enabled;
         LaunchExportButton.IsEnabled = enabled;
         PullExportButton.IsEnabled = enabled;
     }
@@ -310,6 +431,7 @@ public partial class MainWindow : Window
     {
         ImportIpaButton.IsEnabled = !isBusy;
         RefreshDevicesButton.IsEnabled = !isBusy;
+        BuildCarrierButton.IsEnabled = !isBusy && IpaList.SelectedItem is not null;
         Mouse.OverrideCursor = isBusy ? Cursors.Wait : null;
     }
 

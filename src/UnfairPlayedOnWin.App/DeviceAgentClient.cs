@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 
-namespace Unfairplayed.Windows.App;
+namespace UnfairPlayedOnWin.App;
 
 internal sealed record DeviceInfo(string Udid, string ConnectionType, bool IsUsb);
 
@@ -73,6 +73,17 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
         SendAsync<DeviceCommandResult>(
             "container.pull",
             new { udid, bundleId, relativePath, destination },
+            cancellationToken);
+
+    public Task<DeviceCommandResult> PushDocumentAsync(
+        string udid,
+        string bundleId,
+        string relativePath,
+        string localFile,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<DeviceCommandResult>(
+            "container.push",
+            new { udid, bundleId, relativePath, localFile },
             cancellationToken);
 
     private async Task<T> SendAsync<T>(

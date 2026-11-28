@@ -1,6 +1,6 @@
 # Unfairplayed Windows 版：完整架构设计
 
-- **状态**：实施设计草案
+- **状态**：按实测结果收敛后的实施设计
 - **资料核对日期**：2026-11-27
 - **产品形态**：独立 Windows 桌面应用；iPhone 通过 USB 直连 Windows；GitHub Actions 的 macOS runner 只承担需要 Apple 工具链的构建、签名和 IPA 后处理。
 - **项目关系**：新建 Windows solution 和代码，不把现有 SwiftUI 桌面应用、macOS Python backend 或 Bash 脚本包装成 Windows 运行时依赖。现有仓库作为产品行为与 iOS 辅助 App 实现参考。
@@ -12,9 +12,11 @@
 - Device Agent 已锁定 `pymobiledevice3==11.63.0`；健康检查、USB 设备枚举、辅助 App 安装、带环境变量启动和 Documents 文件拉取接口已实现。UI 已提供分步操作。
 - 2026-11-28：已连接 iPhone；Windows USB 枚举、lockdown 配对读取、Developer Mode 检查、iOS 27.0 DVT userspace tunnel/device-information 查询通过。尚未安装辅助 App，故未运行设备端导出。
 - `.github/workflows/windows-ci.yml` 已在 GitHub Windows runner 上通过测试、x64 publish 和 artifact 上传。
-- `.github/workflows/helper-build.yml` 与 `build/helper-build.sh` 已实现；macOS validate-only workflow 成功，签名 job 按设计跳过。GitHub 仓库尚无 Apple 签名 Secrets，实际签名构建未验证。
+- `.github/workflows/carrier-build.yml` 与 `build/carrier-build.sh` 已实现；macOS validate-only workflow 成功，签名 job 按设计跳过。GitHub 仓库尚无 Apple 签名 Secrets，实际签名构建未验证。
 - GitHub Release 上传、workflow 触发/轮询、artifact 下载和 Windows 客户端密钥管理尚未实现；目前可用 `gh` CLI 手动触发辅助 App 构建。
-- 当前开发机未连接 iPhone；设备真实安装、导出和 pull 尚未实测。
+- 2026-11-28：嵌入 Carrier 路线在 iPhone 17,2 / iOS 27.0 上实测成功。BlackmagicCam 主 App 与主要 Framework/Extension 全部出现 `[DECRYPTED]`，输出 `BlackmagicCam-PARTIAL.ipa`；仅 WatchOS 两个 Mach-O 因平台限制失败。
+- 外部 Documents IPA 路线实测失败：`mremap` 返回 `ENOMEM`/`EPERM`，`fairplayd` 需要已安装 bundle 内的 `SC_Info`；因此它只保留为实验入口，不再作为主流程。
+- 当前收敛的主输出是“未签名 Carrier IPA”：Windows 本地把目标 App 嵌入 Carrier 模板，用户用 AltStore/SideStore 手动签名安装。
 - Windows IPA 检查目前只验证 ZIP 结构并算 SHA-256；Mach-O 全架构 `cryptid` 验证仍是待实现项，不能把结构有效等同于已脱壳。
 
 ## 1. 架构决策摘要
@@ -25,16 +27,16 @@
 
 1. 导入或下载加密 IPA。
 2. 读取 IPA 元数据，加入本地库并验证输入。
-3. 将目标 IPA 交给受控的 GitHub Actions macOS workflow，与 iOS 辅助 App 一起构建、签名。
-4. 将构建产物下载到 Windows。
-5. Windows 通过 USB 把辅助 App 安装到 iPhone，并请求设备运行辅助 App。
-6. 从辅助 App 的 Documents 容器取回脱壳 IPA 和日志。
+3. Windows 将目标 App 嵌入未签名 Carrier 模板，生成新的未签名 Carrier IPA。
+4. 用户将未签名 Carrier IPA 交给 AltStore/SideStore 手动签名并安装到 iPhone。
+5. 请求设备运行辅助 App，或使用设备工具读取日志和容器。
+6. 从辅助 App 的 Documents 容器取回脱壳 IPA 和日志（可选验证步骤）。
 7. 在 Windows 上检查每个 Mach-O 架构的加密状态，只有完整验证通过才将任务标为成功。
 8. 可选地将脱壳 IPA、用户提供的 dylib 和配置交给第二个 macOS workflow 注入并重签名，再由 Windows 安装。
 
 **关键边界：**
 
-- 砸壳代码仍运行在 iPhone 上；macOS runner 不连接手机，也不负责设备操作。
+- 砸壳代码仍运行在 iPhone 上；GitHub Actions 只负责生成 Carrier 模板或可选签名，不连接手机，也不负责设备操作。
 - Windows 是任务状态的权威记录端；GitHub Actions 是一次性构建执行器，不是产品的常驻后端。
 - Actions 不是 Windows App 的运行前置服务。只有使用需要 Xcode、`codesign`、`lipo`、`install_name_tool` 的操作时，才创建相应 macOS workflow。
 - 不复用当前 macOS 桌面 UI。保留可核实的业务行为和 iOS 辅助 App，不假设 SwiftUI / AppKit / `fcntl` / `xcrun` 能在 Windows 运行。
@@ -89,14 +91,14 @@
                                                    ▼
                                           ┌────────────────────┐
                                           │ iPhone / iPad       │
-                                          │ Helper App          │
+                                          │ Carrier App          │
                                           │ EmbeddedPayload     │
                                           │ Documents/Decrypted │
                                           └────────────────────┘
 
 ┌────────────────────────── GitHub private execution repo ─────────────────┐
 │                                                                          │
-│ helper-build workflow (macOS runner)                                     │
+│ carrier-build workflow (macOS runner)                                     │
 │   fetch input IPA → embed → xcodebuild → sign → validate → artifact     │
 │                                                                          │
 │ ipa-postprocess workflow (macOS runner; optional feature path)           │
@@ -114,23 +116,23 @@ GitHub 托管 runner 包括 macOS 和 Windows 虚拟机。Runner 的容量和规
 Windows 实现放入独立目录/solution；首阶段不要迁移、格式化或重构现有 macOS 源码：
 
 ```text
-Unfairplayed.Windows.sln
+UnfairPlayedOnWin.sln
 src/
-  Unfairplayed.Windows.App/              WPF Views、ViewModels、DI、窗口生命周期
-  Unfairplayed.Windows.Application/      用例、命令、任务协调、事件和 DTO
-  Unfairplayed.Windows.Domain/            IPA、Device、SigningProfile、Job、Result 模型
-  Unfairplayed.Windows.Infrastructure/   SQLite、GitHub API、ZIP/plist/Mach-O、本地日志
-  Unfairplayed.Windows.DeviceAgent/       Python sidecar 打包、启动和 JSONL IPC host
-  Unfairplayed.Windows.Cli/               可选：诊断/CI 命令入口，与桌面共用 Application
+  UnfairPlayedOnWin.App/              WPF Views、ViewModels、DI、窗口生命周期
+  UnfairPlayedOnWin.Application/      用例、命令、任务协调、事件和 DTO
+  UnfairPlayedOnWin.Domain/            IPA、Device、SigningProfile、Job、Result 模型
+  UnfairPlayedOnWin.Infrastructure/   SQLite、GitHub API、ZIP/plist/Mach-O、本地日志
+  UnfairPlayedOnWin.DeviceAgent/       Python sidecar 打包、启动和 JSONL IPC host
+  UnfairPlayedOnWin.Cli/               可选：诊断/CI 命令入口，与桌面共用 Application
 tests/
-  Unfairplayed.Windows.Domain.Tests/
-  Unfairplayed.Windows.Infrastructure.Tests/
-  Unfairplayed.Windows.Application.Tests/
-  Unfairplayed.Windows.DeviceContract.Tests/
+  UnfairPlayedOnWin.Domain.Tests/
+  UnfairPlayedOnWin.Infrastructure.Tests/
+  UnfairPlayedOnWin.Application.Tests/
+  UnfairPlayedOnWin.DeviceContract.Tests/
 build/
   actions/
     windows-ci.yml
-    helper-build.yml
+    carrier-build.yml
     ipa-postprocess.yml
   scripts/
 docs/
@@ -176,7 +178,12 @@ Tests → 被测项目
 
 ### 4.3 IPA Library / 验证器
 
-基于现有 `desktop/ipa_library.py` 的行为重写，不移植 Python 运行时：
+实现分为两层：
+
+- `CarrierIpaBuilder`：把未签名 Carrier 模板与目标 IPA 合并成新的未签名 Carrier IPA；解析 `SC_Info/Manifest.plist`，复制 SINF replication paths，跳过 WatchOS 路径；输出为原子写入的 IPA。
+- `IpaInspector`：非解压检查 ZIP 结构、主 App、大小和 SHA-256；后续增加 Mach-O / FAT / `cryptid` 验证。
+
+IPA Library 的整体目标仍包括：
 
 - 使用 ZIP central directory 读取包内容；检查绝对路径、`..`、重复路径、符号链接与异常压缩尺寸。
 - 解析 `Payload/*.app/Info.plist`（binary plist 和 XML plist），取 Bundle ID、名称、版本、主可执行文件、图标候选。
@@ -194,7 +201,7 @@ Tests → 被测项目
 | 本项目动作 | 设备适配实现 | 已知前置条件 |
 |---|---|---|
 | 枚举/配对 | `usbmux list`、lockdown pairing | Windows 安装 iTunes 桌面版以提供 Apple Mobile Device Service；设备解锁并在手机上确认 Trust。 |
-| 安装辅助 App | `apps install --udid <UDID> --streaming helper.ipa` | 辅助 App 签名/profile 有效，profile 包含此设备。 |
+| 安装辅助 App | `apps install --udid <UDID> --streaming carrier.ipa` | 辅助 App 签名/profile 有效，profile 包含此设备。 |
 | 启动并传入 autorun | `developer dvt launch --udid <UDID> --env FPD_AUTORUN=export --env FPD_EXIT=1 <bundle-id>` | 开启 iOS Developer Mode；iOS 17.4+ Windows 可用内置无管理员 userspace tunnel；iOS 17.0–17.3 Windows 需管理员启动 `tunneld`；iOS <17 的 DVT 需要 DDI。 |
 | 拉取导出 IPA | `apps pull --udid <UDID> --documents <bundle-id> Decrypted/<name>-decrypted.ipa <local-path>` | 通过 app container 文件服务读取 Documents；`--documents` 令远程路径以 Documents 为根。现有辅助 App 已启用 `UIFileSharingEnabled`。 |
 
@@ -206,9 +213,9 @@ Windows 端的未知项因此收敛为一个清晰的集成验收：固定 `pymo
 
 ```json
 {"id":"req-42","method":"device.list","params":{}}
-{"id":"req-43","method":"app.install","params":{"udid":"...","ipa":"C:\\...\\helper.ipa"}}
-{"id":"req-44","method":"app.launch","params":{"udid":"...","bundleId":"dev.example.helper","environment":{"FPD_AUTORUN":"export","FPD_EXIT":"1"}}}
-{"id":"req-45","method":"container.pull","params":{"udid":"...","bundleId":"dev.example.helper","relativePath":"Documents/Decrypted/App-decrypted.ipa","destination":"C:\\...\\App-decrypted.ipa"}}
+{"id":"req-43","method":"app.install","params":{"udid":"...","ipa":"C:\\...\\carrier.ipa"}}
+{"id":"req-44","method":"app.launch","params":{"udid":"...","bundleId":"dev.example.carrier","environment":{"FPD_AUTORUN":"export","FPD_EXIT":"1"}}}
+{"id":"req-45","method":"container.pull","params":{"udid":"...","bundleId":"dev.example.carrier","relativePath":"Documents/Decrypted/App-decrypted.ipa","destination":"C:\\...\\App-decrypted.ipa"}}
 ```
 
 每行一个 JSON 对象；响应含相同 `id`、`ok`、`result` 或稳定的 `error.code` / `error.message`。较大文件由 Agent 直接写入目标文件路径，IPC 只传状态和进度，避免把 IPA 字节写入 stdout。标准输出只承载 JSONL；诊断日志写 stderr，再由 host 转为本地任务日志。调用必须支持取消 token 和超时。
@@ -232,13 +239,13 @@ Windows 端的未知项因此收敛为一个清晰的集成验收：固定 `pymo
 workflow 做成可审查、可固定 commit 的小型构建入口，不接受任意 shell、分支脚本或客户端传入的命令：
 
 1. 只接受 `workflow_dispatch`，且 `ref` 固定为受保护的执行仓库主分支/发布 tag。
-2. 校验 `task_id`、输入 Release tag/asset 名、输入 SHA-256、固定 helper Bundle ID 和预配置的签名 profile 名称。设备 UDID 留在 Windows 本地，不传入 GitHub workflow；profile 必须预先覆盖本次目标设备。
+2. 校验 `task_id`、输入 Release tag/asset 名、输入 SHA-256、固定 Carrier Bundle ID 和预配置的签名 profile 名称。设备 UDID 留在 Windows 本地，不传入 GitHub workflow；profile 必须预先覆盖本次目标设备。
 3. 下载并校验输入加密 IPA。
 4. 执行现有 `embed_ipa.sh` 所表达的打包语义：将目标 `.app` 放入辅助 App `EmbeddedPayload`，按 Manifest 复制关联 SINF。
 5. 运行 `xcodebuild`，不连接设备；使用与输入 UDID 匹配的 development provisioning profile 和开发证书签名。
 6. 用临时 Keychain 导入签名证书；workflow 退出时清理 keychain、临时文件、解压目录。
 7. 校验 `Unfairplayed.app` 的 Bundle ID、嵌入 profile、签名有效性、产物路径和 SHA-256。
-8. 生成 `helper.ipa`、构建日志和 `manifest.json`，上传到短保留期 Actions artifact。
+8. 生成 `carrier.ipa`、构建日志和 `manifest.json`，上传到短保留期 Actions artifact。
 9. Windows 下载后校验 artifact digest、manifest 内 IPA hash、Bundle ID、task_id、input hash、源码 commit 和 workflow run ID。
 
 **签名方式：**V1 使用手动配置的签名证书 P12、密码和 provisioning profile；构建 profile 必须绑定辅助 App 的 App ID、签名证书和已注册设备。单用户部署由维护者预先确认 profile 包含 Windows 端所选设备；UDID 不传给 Actions。Windows 端只保存普通 GitHub 访问凭据，不保存 Apple 私钥。自动申请设备 profile、个人团队 profile 续期等属于后续运维能力，不作为本地安装主路径。[S14]
@@ -248,6 +255,34 @@ workflow 做成可审查、可固定 commit 的小型构建入口，不接受任
 **Artifact 生命周期：**产物 artifact 请求设置为 1 天保留（需符合仓库保留策略），并在 Windows 下载、验证成功后主动删除；任务记录只保留 task id、hash、结果路径、构建 commit 和状态。[S12][S13]
 
 ## 5. 端到端任务流程
+
+### 5.0 当前主路径：生成未签名 Carrier IPA
+
+```text
+carrier-template-build.yml
+  → carrier-template-unsigned.ipa
+  → Windows 内置模板 + CarrierIpaBuilder(template, target)
+  → <Target>-carrier-unsigned.ipa
+  → AltStore/SideStore 手动签名安装
+  → iPhone 内嵌 EmbeddedPayload 解密
+  → Documents/Decrypted/<Target>-PARTIAL.ipa
+  → Windows 可选拉取与日志/cryptid 校验
+```
+
+关键实现文件：
+
+- `src/UnfairPlayedOnWin.Core/CarrierIpaBuilder.cs`
+- `src/UnfairPlayedOnWin.App/MainWindow.xaml.cs`：主 UI 只暴露导入目标 IPA 和生成按钮；模板从 `assets/carrier-template-unsigned.ipa` 内置加载。
+- `assets/carrier-template-unsigned.ipa`：随 Windows 发布包一起分发的 Carrier 模板。
+- `tools/build_carrier_ipa.py`：独立 CLI 参考实现，便于和 C# 产物交叉验证。
+
+成功标准：
+
+- 设备日志出现每个目标 Mach-O 的 `[DECRYPTED]`。
+- `wrote <App>-PARTIAL.ipa` 或 `wrote <App>-decrypted.ipa`。
+- Windows 侧后续 Mach-O 全架构 `cryptid=0` 校验通过。
+
+WatchOS 二进制当前允许失败；输出文件名带 `-PARTIAL` 是正常结果。
 
 ### 5.1 脱壳：输入 IPA → iPhone 输出 IPA
 
@@ -266,14 +301,14 @@ Windows App
 GitHub macOS runner
  ├─ 下载资产，重新校验 input_sha256
  ├─ 解包 / embed / xcodebuild / 手动签名
- ├─ 校验 helper.ipa 和 manifest
- └─ 上传 helper-build-<task_id> artifact
+ ├─ 校验 carrier.ipa 和 manifest
+ └─ 上传 carrier-build-<task_id> artifact
  ▼
 Windows App
  ├─ 下载对应 run 的 artifact，不按名称匹配“最新一个”
  ├─ 校验 artifact 元数据、manifest、IPA SHA-256
  ├─ 安装到选定 UDID；确认安装信息里的 Bundle ID 与任务一致
- ├─ 通过 Device Agent 启动 helper，传 FPD_AUTORUN=export、FPD_EXIT=1
+ ├─ 通过 Device Agent 启动 Carrier，传 FPD_AUTORUN=export、FPD_EXIT=1
  ├─ 读取 app log，等待完成/失败，支持中断和断线后重连继续
  ├─ 将 Documents/Decrypted 下的结果拉回本地
  ├─ 验证 ZIP、Payload、每个 Mach-O slice 的 cryptid
@@ -288,7 +323,7 @@ Windows App
 - 上传完成但尚未 dispatch：用同一个 release asset 和 task id 发起。
 - 已有 `run_id`：先查询原 run，不新建重复构建。
 - 构建完成但客户端关闭：重启时找到该任务的 artifact，继续下载。
-- 已安装但启动/导出失败：保留远端 helper IPA 与本地 session 元数据，只重试设备阶段。
+- 已安装但启动/导出失败：保留远端 Carrier IPA 与本地 session 元数据，只重试设备阶段。
 - USB 拔出：不把设备替换成列表中另一台；等待原 UDID 恢复，或由用户明确结束任务。
 - 下载到的输出 hash 与 manifest 不一致或 cryptid 校验失败：绝不标记完整成功。
 
@@ -325,7 +360,7 @@ Task
   inputPath          local absolute path
   inputSha256        hex
   deviceUdid         selected UDID; immutable for this task after install begins
-  helperBundleId     signed helper ID
+  CarrierBundleId     signed Carrier ID
   githubRepo/runId/releaseId/artifactId
   outputPath/outputSha256
   errorCode/errorText
@@ -358,7 +393,7 @@ Device
   cache\icons\                可丢弃图标缓存
   device-agent\               固定版本 Agent 运行文件
 
-%USERPROFILE%\Downloads\Unfairplayed-Output\
+%USERPROFILE%\Downloads\UnfairPlayedOnWin-Output\
   downloads\
   decrypted\
   signed\
@@ -378,7 +413,7 @@ GitHub Token 存 Windows Credential Manager。Apple 私钥与 profile 只作为 
 - Contents：创建/上传/清理临时 Release asset 所需权限。
 - 保存到 Windows Credential Manager；UI 仅提供 `Connect / Validate / Remove`。
 - token 不传给 macOS job；runner 侧使用该 job 的 `GITHUB_TOKEN` 读取自己的任务输入和上传 artifact。
-- 触发 workflow 的 API 只传 task id、release tag/asset 名、输入 hash、固定 profile slot、固定 helper Bundle ID 和 schema version。**不传设备 UDID、IPA 原始路径或用户自由 shell 参数。**GitHub workflow dispatch 支持输入元数据和 fine-grained token。[S9]
+- 触发 workflow 的 API 只传 task id、release tag/asset 名、输入 hash、固定 profile slot、固定 Carrier Bundle ID 和 schema version。**不传设备 UDID、IPA 原始路径或用户自由 shell 参数。**GitHub workflow dispatch 支持输入元数据和 fine-grained token。[S9]
 
 ### 7.2 Workflow 安全约束
 
@@ -406,7 +441,7 @@ ipatool 的操作系统支持和 release 资产应以实施时锁定的上游版
 | 功能 | Windows 实现边界 | 方案 |
 |---|---|---|
 | 设备/签名身份展示 | Windows | Windows Device Agent 提供设备；签名 profile 能力来自用户预配置的 profile metadata / workflow |
-| 辅助 App 构建签名 | GitHub macOS | `helper-build.yml` 使用预先生成的 P12 和 matching mobileprovision |
+| 辅助 App 构建签名 | GitHub macOS | `carrier-build.yml` 使用预先生成的 P12 和 matching mobileprovision |
 | 目标 IPA 重签名 | GitHub macOS | `ipa-postprocess.yml`，按目标 UDID 和 Bundle ID 选择对应 profile |
 | dylib 注入 | GitHub macOS | 移植/复用 Python Mach-O 逻辑，Xcode 命令只在 macOS runner 执行 |
 | Frida | Windows + Device Agent | 首先验证 Windows frida-tools、USB transport、目标 iOS 版本和应用权限；通过后纳入同一设备服务契约 |
@@ -477,7 +512,7 @@ UI 中不应显示“签名可用”仅因为存在 P12 文件；必须检查 pr
 | `embed_ipa.sh` | 作为 macOS workflow 的受控构建步骤，严格校验 ZIP 和 SINF 路径 |
 | `export_ipa.sh` | Windows Device Agent 的 launch / pull / verify 用例 |
 | `verify_ipa.sh` | 移植到 C# 全量 Mach-O slice parser，并与原脚本 fixture 交叉验证 |
-| `desktop/signing.py` + `SigningHelper.swift` | 符合 Apple 平台的签名构建在 Mac workflow；Windows 不复刻 macOS Security/Keychain |
+| `desktop/signing.py` + `SigningCarrier.swift` | 符合 Apple 平台的签名构建在 Mac workflow；Windows 不复刻 macOS Security/Keychain |
 | `desktop/dylib_injection.py` | 注入任务在 Mac postprocess workflow；保留 Python解析器前需补齐 workflow 输入/输出与 hash 契约 |
 | `desktop/frida_env.py` / `debug_ipa.py` | Windows 调试工具发现及设备操作独立设计；LLDB 单列能力验证 |
 
@@ -492,7 +527,7 @@ UI 中不应显示“签名可用”仅因为存在 P12 文件；必须检查 pr
 | 0. 设备 spike | Windows 配对、列设备、安装、启动、拉 Documents 文件；固定 Device Agent 版本与 JSONL 契约 | 3–5 人日 |
 | 1. Windows 基础 | solution、WPF shell、SQLite/JSONL、设置、日志、IPA 导入和元数据 | 5–8 人日 |
 | 2. Build workflow | 私有 repo、P12/profile secrets、上传临时输入、dispatch、macOS 构建签名、artifact 下载校验 | 5–8 人日 |
-| 3. 脱壳闭环 | 设备任务状态机、helper 安装启动、结果拉取、完整验证、断点恢复 | 5–8 人日 |
+| 3. 脱壳闭环 | 设备任务状态机、Carrier 安装启动、结果拉取、完整验证、断点恢复 | 5–8 人日 |
 | 4. 打包与回归 | 自包含安装包、Windows CI、真机矩阵、故障注入和清理 | 4–6 人日 |
 | 5. 额外功能 | App Store 下载、目标 IPA 重签名、注入、Frida/LLDB、历史与 UI 完整度 | 8–16 人日 |
 
@@ -503,8 +538,8 @@ UI 中不应显示“签名可用”仅因为存在 P12 文件；必须检查 pr
 以下是部署参数，不阻塞架构定稿；进入实现前必须落实：
 
 - 私有 GitHub 执行仓库 `OWNER/REPOSITORY`。
-- 固定 helper Bundle ID、Team ID 和与目标设备 UDID 匹配的 development profile。
-- `helper-build.yml`、`ipa-postprocess.yml` 的固定受信任 ref。
+- 固定 Carrier Bundle ID、Team ID 和与目标设备 UDID 匹配的 development profile。
+- `carrier-build.yml`、`ipa-postprocess.yml` 的固定受信任 ref。
 - GitHub fine-grained token 的权限范围和存储配置。
 - 发布渠道是否接受 `pymobiledevice3` GPL-3.0-or-later sidecar。
 - 首发支持的 Windows 版本、iPhone 型号和 iOS 版本矩阵。
