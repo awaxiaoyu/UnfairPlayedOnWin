@@ -5,8 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\..\device-agent\agent.py"
-             Link="device-agent\agent.py"
+    <Content Include="..\..\device-agent\*.py"
+             Link="device-agent\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\InjectionRuntime\*"
+             Link="assets\InjectionRuntime\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\assets\carrier-template-unsigned.ipa"
              Link="assets\carrier-template-unsigned.ipa"

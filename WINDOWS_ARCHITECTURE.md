@@ -1,4 +1,10 @@
-# Unfairplayed Windows 版：完整架构设计
+# UnfairPlayedOnWin 架构设计
+
+> **2026-11-29 实现更新：当前架构、模块接口、调试会话、任务恢复和验证边界见 [实施架构](docs/IMPLEMENTATION.md)。**
+>
+> 下文保留为 2026-11-27/28 的历史方案。其 SQLite、云端签名和 macOS 注入步骤已不作为当前实现要求：现在使用 Windows 本地注入、原子 JSON 任务记录和手动签名；macOS Actions 只需在更新 iOS Carrier 模板时使用。
+
+## 历史方案
 
 - **状态**：按实测结果收敛后的实施设计
 - **资料核对日期**：2026-11-27

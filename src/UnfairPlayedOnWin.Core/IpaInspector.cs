@@ -82,6 +82,8 @@ public sealed class IpaInspector
 
         foreach (var entry in archive.Entries)
         {
+            if (entry.FullName.Contains('\\') || ((entry.ExternalAttributes >> 16) & 0xF000) == 0xA000)
+                throw new IpaInspectionException($"IPA 包含反斜杠路径或符号链接：{entry.FullName}");
             var normalizedPath = entry.FullName.Replace('\\', '/');
             ValidateArchivePath(normalizedPath);
 

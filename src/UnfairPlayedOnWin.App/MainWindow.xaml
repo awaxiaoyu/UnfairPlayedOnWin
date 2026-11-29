@@ -1,226 +1,979 @@
 <Window x:Class="UnfairPlayedOnWin.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:UnfairPlayedOnWin.App"
-        mc:Ignorable="d"
-        Title="UnfairPlayedOnWin" Height="720" Width="1180"
-        MinHeight="620" MinWidth="980"
+        Title="UnfairPlayedOnWin"
+        Width="1320" Height="880"
+        MinWidth="1050" MinHeight="720"
         WindowStartupLocation="CenterScreen"
-        Closed="Window_Closed"
-        Background="#F4F6F8">
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{StaticResource AppFontFamily}"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        DragLeave="Window_DragLeave"
+        Drop="Window_Drop"
+        Closing="Window_Closing"
+        Closed="Window_Closed">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0,1,0,0"
+                      CornerRadius="12"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
-        <SolidColorBrush x:Key="Ink" Color="#18232D"/>
-        <SolidColorBrush x:Key="Muted" Color="#72808C"/>
-        <SolidColorBrush x:Key="Brand" Color="#1E735F"/>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="14,9"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="BorderThickness" Value="0"/>
+        <!-- Reusable Icon Text Style -->
+        <Style x:Key="GlyphIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource FluentIconFontFamily}"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Status Badge Pill -->
+        <Style x:Key="BadgePill" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
     </Window.Resources>
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="#17242D">
-            <DockPanel Margin="20">
-                <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="UNFAIRPLAYEDONWIN" Foreground="White"
-                               FontSize="15" FontWeight="Bold" Margin="0,4,0,30"/>
-                    <TextBlock Text="工作空间" Foreground="#83939E" FontSize="11"
-                               FontWeight="SemiBold" Margin="8,0,0,10"/>
-                    <Border Background="#27443F" CornerRadius="7" Padding="10,9">
-                        <TextBlock Text="目标 IPA" Foreground="White" FontSize="13"/>
-                    </Border>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,5">
-                    <Border Height="1" Background="#34434C" Margin="0,0,0,13"/>
-                    <TextBlock x:Name="DeviceStatusText" Text="设备验证未启用"
-                               Foreground="#A8B5BC" FontSize="11"
-                               TextWrapping="Wrap"/>
-                </StackPanel>
-            </DockPanel>
-        </Border>
+    <!-- Root Host with Ambient Layer + Theme Transition Overlay -->
+    <Grid x:Name="RootHost" Background="{DynamicResource ShellAmbientGradient}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-        <Grid Grid.Column="1" Margin="34,28,34,24">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+        <!-- Ambient Floating Gradient Orbs (subtle depth behind Fluent cards) -->
+        <Canvas Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True" Opacity="0.45">
+            <Ellipse x:Name="AmbientOrb1" Width="460" Height="460" Canvas.Left="-120" Canvas.Top="-160">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="{DynamicResource AccentGlowColor}" Offset="0"/>
+                        <GradientStop Color="#00000000" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="Orb1Transform" X="0" Y="0"/>
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse x:Name="AmbientOrb2" Width="420" Height="420" Canvas.Right="-100" Canvas.Bottom="-140">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="{DynamicResource AccentGlowColor}" Offset="0"/>
+                        <GradientStop Color="#00000000" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="Orb2Transform" X="0" Y="0"/>
+                </Ellipse.RenderTransform>
+            </Ellipse>
+        </Canvas>
 
-            <Grid Grid.Row="0" Margin="0,0,0,22">
-                <StackPanel>
-                    <TextBlock Text="生成未签名 Carrier IPA" Foreground="{StaticResource Ink}"
-                               FontSize="26" FontWeight="SemiBold"/>
-                    <TextBlock Text="导入目标 IPA，直接生成可用 AltStore/SideStore 签名的 Carrier IPA。"
-                               Foreground="{StaticResource Muted}" FontSize="13"
-                               Margin="0,6,0,0"/>
-                </StackPanel>
-                <Button x:Name="ImportIpaButton" Content="导入 IPA"
-                        Click="ImportIpa_Click" HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Background="{StaticResource Brand}" Foreground="White"/>
-            </Grid>
+        <!-- Custom Fluent Title Bar -->
+        <Grid Grid.Row="0" Margin="16,0,8,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
 
-            <Grid Grid.Row="2">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.5*"/>
-                    <ColumnDefinition Width="1*"/>
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="White" CornerRadius="10"
-                        BorderBrush="#E5E9EC" BorderThickness="1" Margin="0,0,12,0">
-                    <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid Margin="18,14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="130"/>
-                            <ColumnDefinition Width="120"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="目标 IPA" Foreground="{StaticResource Muted}" FontSize="11"/>
-                        <TextBlock Grid.Column="1" Text="文件大小" Foreground="{StaticResource Muted}" FontSize="11"/>
-                        <TextBlock Grid.Column="2" Text="状态" Foreground="{StaticResource Muted}" FontSize="11"/>
+            <!-- Brand Identity -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource HeroAccentGradient}"
+                        Margin="0,0,10,0">
+                    <TextBlock Text="&#xE8D7;" Style="{StaticResource GlyphIcon}"
+                               Foreground="{DynamicResource TextOnAccentBrush}" FontSize="14"/>
+                </Border>
+                <TextBlock Text="UnfairPlayedOnWin"
+                           FontFamily="{StaticResource AppDisplayFontFamily}"
+                           FontSize="14" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           VerticalAlignment="Center"/>
+                <Border Background="{DynamicResource AccentSubtleBrush}"
+                        CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="FLUENT WORKBENCH" FontSize="10" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBrush}"/>
+                </Border>
+            </StackPanel>
+
+            <!-- Live Running Activity Pill (Title Bar Center) -->
+            <Border x:Name="TitleBusyPill" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource CardElevatedBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1" CornerRadius="14" Padding="12,4"
+                    Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <Grid Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Ellipse x:Name="BusyPulseRing" Width="10" Height="10"
+                                 Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Opacity="0"/>
+                        <Ellipse x:Name="BusyPulseDot" Width="7" Height="7"
+                                 Fill="{DynamicResource AccentBrush}"/>
                     </Grid>
-                    <Border Grid.Row="1" BorderBrush="#E8ECEF" BorderThickness="0,1,0,0">
-                        <ListBox x:Name="IpaList" BorderThickness="0"
-                                 Background="Transparent"
-                                 SelectionChanged="IpaList_SelectionChanged"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="10,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="130"/>
-                                            <ColumnDefinition Width="120"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding DisplayName}" Foreground="#25333D"
-                                                       FontSize="13" FontWeight="Medium"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Path}" Foreground="#87939C"
-                                                       FontSize="10" Margin="0,4,12,0"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Sha256}" Foreground="#87939C"
-                                                       FontSize="10" Margin="0,2,12,0"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding SizeLabel}"
-                                                   Foreground="#55636D" FontSize="12"
-                                                   VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding StateLabel}"
-                                                   Foreground="{StaticResource Brand}" FontSize="12"
-                                                   VerticalAlignment="Center"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Border>
-                    <StackPanel x:Name="EmptyState" Grid.Row="1"
-                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                                IsHitTestVisible="False">
-                        <TextBlock Text="还没有导入 IPA" Foreground="#43515B"
-                                   FontSize="16" HorizontalAlignment="Center"/>
-                        <TextBlock Text="选择一个本地 .ipa 文件作为目标"
-                                   Foreground="{StaticResource Muted}" FontSize="12"
-                                   Margin="0,7,0,0" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="TitleBusyText" Text="任务执行中…" FontSize="12" FontWeight="Medium"
+                               Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Quick Actions + Theme Switcher + Window Caption Buttons -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                        WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="ThemeToggleButton"
+                        Click="ThemeToggle_Click"
+                        Style="{StaticResource SubtleButton}"
+                        ToolTip="切换主题（跟随系统 / 暗黑 / 浅色）"
+                        Margin="0,0,4,0" Padding="10,6">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="ThemeIcon" Text="&#xE708;" Style="{StaticResource GlyphIcon}" FontSize="13" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="ThemeLabel" Text="系统" FontSize="12"/>
                     </StackPanel>
+                </Button>
+                <Button Click="OpenRoot_Click"
+                        Style="{StaticResource SubtleButton}"
+                        ToolTip="打开任务根目录"
+                        Margin="0,0,8,0" Padding="10,6">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B7;" Style="{StaticResource GlyphIcon}" FontSize="13" Margin="0,0,6,0"/>
+                        <TextBlock Text="任务目录" FontSize="12"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- Caption Controls -->
+                <Button Click="MinimizeWindow_Click" Style="{StaticResource SubtleButton}" Width="40" Height="34" Padding="0" ToolTip="最小化">
+                    <TextBlock Text="&#xE921;" Style="{StaticResource GlyphIcon}" FontSize="10"/>
+                </Button>
+                <Button Click="MaximizeWindow_Click" Style="{StaticResource SubtleButton}" Width="40" Height="34" Padding="0" ToolTip="最大化 / 还原">
+                    <TextBlock x:Name="MaximizeIcon" Text="&#xE922;" Style="{StaticResource GlyphIcon}" FontSize="10"/>
+                </Button>
+                <Button Click="CloseWindow_Click" Style="{StaticResource SubtleButton}" Width="40" Height="34" Padding="0" ToolTip="关闭">
+                    <TextBlock Text="&#xE8BB;" Style="{StaticResource GlyphIcon}" FontSize="10"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Main Workspace Shell -->
+        <Grid Grid.Row="1" Margin="14,4,14,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="264"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT RAIL: Navigation + IPA Library Vault -->
+            <Grid Grid.Column="0" Margin="0,0,12,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Fluent Navigation Rail with Sliding Active Indicator -->
+                <Border Grid.Row="0" Style="{StaticResource FluentCard}" Padding="10" Margin="0,0,0,12">
+                    <Grid>
+                        <!-- Animated Vertical Indicator Pill -->
+                        <Border x:Name="NavIndicator"
+                                Width="3.5" Height="22"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Margin="2,10,0,0"
+                                CornerRadius="2"
+                                Background="{DynamicResource AccentBrush}">
+                            <Border.RenderTransform>
+                                <TranslateTransform Y="0"/>
+                            </Border.RenderTransform>
+                        </Border>
+
+                        <StackPanel x:Name="NavRailStack">
+                            <RadioButton x:Name="NavCarrier" Style="{StaticResource FluentNavButton}" IsChecked="True"
+                                         Tag="0" Checked="NavItem_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE7B8;" Style="{StaticResource GlyphIcon}"/>
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                        <TextBlock Text="Carrier 载体" FontSize="13.5"/>
+                                        <TextBlock Text="打包 · 安装 · 导出拉取" FontSize="10.5" Opacity="0.72"/>
+                                    </StackPanel>
+                                </Grid>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavInjection" Style="{StaticResource FluentNavButton}"
+                                         Tag="1" Checked="NavItem_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE943;" Style="{StaticResource GlyphIcon}"/>
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                        <TextBlock Text="注入与校验" FontSize="13.5"/>
+                                        <TextBlock Text="Mach-O 切片 · Dylib 重定位" FontSize="10.5" Opacity="0.72"/>
+                                    </StackPanel>
+                                </Grid>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavDebug" Style="{StaticResource FluentNavButton}"
+                                         Tag="2" Checked="NavItem_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xEBE8;" Style="{StaticResource GlyphIcon}"/>
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                        <TextBlock Text="调试会话" FontSize="13.5"/>
+                                        <TextBlock Text="LLDB · Frida · Gadget" FontSize="10.5" Opacity="0.72"/>
+                                    </StackPanel>
+                                </Grid>
+                            </RadioButton>
+
+                            <RadioButton x:Name="NavHistory" Style="{StaticResource FluentNavButton}"
+                                         Tag="3" Checked="NavItem_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE81C;" Style="{StaticResource GlyphIcon}"/>
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                        <TextBlock Text="任务历史" FontSize="13.5"/>
+                                        <TextBlock Text="检查点 · 恢复 · 审计日志" FontSize="10.5" Opacity="0.72"/>
+                                    </StackPanel>
+                                </Grid>
+                            </RadioButton>
+                        </StackPanel>
                     </Grid>
                 </Border>
 
-                <StackPanel Grid.Column="1">
-                    <Border Background="White" CornerRadius="10"
-                            BorderBrush="#E5E9EC" BorderThickness="1" Padding="16">
-                        <StackPanel>
-                            <TextBlock Text="一键生成" Foreground="{StaticResource Ink}"
-                                       FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock Text="已内置 Carrier 模板，无需额外选择。"
-                                       Foreground="{StaticResource Muted}" FontSize="11"
-                                       TextWrapping="Wrap" Margin="0,5,0,14"/>
-                            <TextBlock Text="当前目标" Foreground="#53616B" FontSize="11"
-                                       Margin="0,0,0,5"/>
-                            <TextBlock x:Name="SelectedTargetText" Text="未选择"
-                                       Foreground="#25333D" FontSize="12"
-                                       TextWrapping="Wrap" Margin="0,0,0,14"/>
-                            <Button x:Name="BuildCarrierButton" Content="生成未签名 Carrier IPA"
-                                    Click="BuildCarrier_Click"
-                                    Background="{StaticResource Brand}" Foreground="White"
-                                    FontSize="14" Padding="14,12" IsEnabled="False"/>
-                            <TextBlock Text="产物交给 AltStore/SideStore 手动签名安装。"
-                                       Foreground="{StaticResource Muted}" FontSize="11"
-                                       TextWrapping="Wrap" Margin="0,10,0,0"/>
-                            <TextBox x:Name="OperationLog" Margin="0,13,0,0"
-                                     Height="150" IsReadOnly="True" AcceptsReturn="True"
-                                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                     HorizontalScrollBarVisibility="Disabled"
-                                     BorderBrush="#E8ECEF" Background="#FAFBFC"
-                                     Padding="8" FontSize="11"/>
-                        </StackPanel>
-                    </Border>
+                <!-- IPA Vault (Left Bottom Card) -->
+                <Border Grid.Row="1" Style="{StaticResource FluentCard}" Padding="14">
+                    <DockPanel x:Name="InputPanel">
+                        <StackPanel DockPanel.Dock="Top">
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE8F1;" Style="{StaticResource GlyphIcon}"
+                                               Foreground="{DynamicResource AccentBrush}" Margin="0,0,8,0"/>
+                                    <TextBlock Text="IPA 目标库" Style="{StaticResource SectionTitle}"/>
+                                </StackPanel>
+                                <Border Grid.Column="1" Style="{StaticResource BadgePill}" Padding="7,2">
+                                    <TextBlock x:Name="IpaCountBadge" Text="0" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentBrush}"/>
+                                </Border>
+                            </Grid>
 
-                    <Expander Margin="0,12,0,0" Background="White" Header="设备验证（可选）"
-                              Foreground="{StaticResource Ink}" IsExpanded="False">
-                        <StackPanel Margin="16,0,16,16">
-                            <TextBlock x:Name="DeviceHeadline" Text="尚未检测设备"
-                                       Foreground="{StaticResource Ink}" FontWeight="Medium"/>
-                            <TextBlock x:Name="DeviceDetail" Text="连接并解锁 iPhone 后可刷新设备"
-                                       Foreground="{StaticResource Muted}" FontSize="12"
-                                       TextWrapping="Wrap" Margin="0,3,0,7"/>
-                            <ComboBox x:Name="DeviceList" DisplayMemberPath="Udid"
-                                      Visibility="Collapsed" Margin="0,0,0,7"
-                                      MinWidth="260" HorizontalAlignment="Stretch"/>
-                            <Button x:Name="RefreshDevicesButton" Content="刷新设备"
-                                    Click="RefreshDevices_Click" Margin="0,0,0,10"
-                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
-                            <TextBlock Text="已生成 Carrier IPA" Foreground="#53616B" FontSize="11"
-                                       Margin="0,0,0,5"/>
-                            <TextBox x:Name="CarrierIpaPath" IsReadOnly="True" Padding="7,5"
-                                     Margin="0,0,0,8"
-                                     ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                            <TextBlock Text="目标 IPA" Foreground="#53616B" FontSize="11"
-                                       Margin="0,0,0,5"/>
-                            <TextBox x:Name="TargetIpaPath" IsReadOnly="True" Padding="7,5"
-                                     Margin="0,0,0,8"
-                                     ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                            <TextBlock Text="Carrier Bundle ID" Foreground="#53616B" FontSize="11"
-                                       Margin="0,0,0,5"/>
-                            <TextBox x:Name="CarrierBundleId" Padding="7,5"
-                                     Margin="0,0,0,8"
-                                     ToolTip="例如 dev.example.unfairplayed.carrier"/>
-                            <TextBlock Text="设备输出文件名" Foreground="#53616B" FontSize="11"
-                                       Margin="0,0,0,5"/>
-                            <TextBox x:Name="OutputFileName" Text="App-decrypted.ipa"
-                                     Padding="7,5" Margin="0,0,0,10"/>
-                            <Button x:Name="InstallCarrierButton" Content="安装已签名 Carrier"
-                                    Click="InstallCarrier_Click" Margin="0,0,0,7"
-                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
-                            <Button x:Name="PushTargetButton" Content="推送外部 IPA（实验，不推荐）"
-                                    Click="PushTarget_Click" Margin="0,0,0,7"
-                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
-                            <Button x:Name="LaunchExportButton" Content="启动设备端导出"
-                                    Click="LaunchExport_Click" Margin="0,0,0,7"
-                                    Background="#EAF2EF" Foreground="{StaticResource Brand}"/>
-                            <Button x:Name="PullExportButton" Content="拉取并检查设备结果"
-                                    Click="PullExport_Click"
-                                    Background="{StaticResource Brand}" Foreground="White"/>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Style="{StaticResource AccentButton}" Click="ImportIpa_Click" Padding="10,7">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <TextBlock Text="&#xE8E5;" Style="{StaticResource GlyphIcon}" FontSize="13" Margin="0,0,6,0"/>
+                                        <TextBlock Text="导入 IPA"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Click="RemoveIpa_Click" Padding="10,7" ToolTip="从列表中移除所选 IPA">
+                                    <TextBlock Text="&#xE74D;" Style="{StaticResource GlyphIcon}" FontSize="13"/>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Text="支持直接拖入 .ipa 文件。产物保存在独立任务目录，不会污染输入源。"
+                                       Style="{StaticResource Hint}" Margin="0,0,0,10"/>
                         </StackPanel>
-                    </Expander>
-                </StackPanel>
+
+                        <Grid>
+                            <!-- Empty State Placeholder -->
+                            <Border x:Name="IpaEmptyHint"
+                                    Background="{DynamicResource SubtleSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ControlBorderBrush}"
+                                    BorderThickness="1" CornerRadius="10" Padding="14"
+                                    VerticalAlignment="Center" Visibility="Visible">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE896;" Style="{StaticResource GlyphIcon}" FontSize="26"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="暂无目标 IPA" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    <TextBlock Text="点击导入或拖拽 .ipa 到窗口" FontSize="11.5" HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <ListBox x:Name="IpaList" SelectionChanged="IpaList_SelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="2,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="24" Height="24" CornerRadius="6"
+                                                    Background="{DynamicResource AccentSubtleBrush}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="&#xE7B8;" Style="{StaticResource GlyphIcon}" FontSize="12"
+                                                           Foreground="{DynamicResource AccentBrush}"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                           FontWeight="SemiBold" FontSize="12.5"/>
+                                                <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           FontSize="10.5" Margin="0,2,0,0" ToolTip="{Binding Path}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </DockPanel>
+                </Border>
             </Grid>
 
-            <TextBlock x:Name="FooterStatus" Grid.Row="2"
-                       Text="就绪" Foreground="{StaticResource Muted}"
-                       FontSize="11" Margin="2,12,0,0"/>
+            <!-- RIGHT MAIN STAGE: WorkPages + Collapsible Console -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Main Stage Container -->
+                <TabControl Grid.Row="0" x:Name="WorkTabs" SelectedIndex="0" Style="{StaticResource ShellTabControl}"
+                            SelectionChanged="WorkTabs_SelectionChanged">
+
+                    <!-- ==================== PAGE 1: CARRIER ==================== -->
+                    <TabItem Header="Carrier">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                            <StackPanel x:Name="CarrierPanel" Margin="0,0,4,12">
+
+                                <!-- Hero Banner Card -->
+                                <Border Style="{StaticResource FluentCard}" Margin="0,0,0,14"
+                                        local:FluentMotion.EnableSpotlight="True">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <Border Style="{StaticResource BadgePill}" Margin="0,0,8,0">
+                                                    <TextBlock Text="STEP 01 · CARRIER BUILDER" FontSize="10.5" FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentBrush}"/>
+                                                </Border>
+                                                <TextBlock Text="内置模板 · 零 macOS 依赖" FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="生成未签名 Carrier IPA" Style="{StaticResource PageTitle}"/>
+                                            <TextBlock Text="将左侧目标加密 IPA 嵌入内置 Carrier 载体，随后交给 AltStore / SideStore 手动签名并安装。"
+                                                       Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Style="{StaticResource AccentButton}"
+                                                Click="BuildCarrier_Click" VerticalAlignment="Center" Margin="16,0,0,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE768;" Style="{StaticResource GlyphIcon}" FontSize="13" Margin="0,0,8,0"/>
+                                                <TextBlock Text="生成未签名 Carrier IPA"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Target & Options Card -->
+                                <Border Style="{StaticResource FluentCard}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="目标与构建选项" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+
+                                        <Border Style="{StaticResource FluentSubtleCard}" Margin="0,0,0,14">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="&#xE8A5;" Style="{StaticResource GlyphIcon}" FontSize="16"
+                                                           Foreground="{DynamicResource AccentBrush}" Margin="0,0,10,0"/>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="当前选中目标 IPA" FontSize="11.5"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                                    <TextBlock x:Name="SelectedTargetText" Text="请先导入并选择 IPA"
+                                                               TextWrapping="Wrap" FontWeight="Medium" FontSize="13" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <CheckBox x:Name="CarrierKeepExtensions" Content="保留 iOS App Extensions (.appex)" IsChecked="True" Margin="0,0,0,6"/>
+                                        <TextBlock Text="Carrier 导出链路会自动排除 Watch/ 目录，避免将 watchOS 映射失败混入 iOS 导出结果。"
+                                                   Style="{StaticResource Hint}" Margin="0,0,0,14"/>
+
+                                        <TextBlock Text="最近产物输出路径" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="LastOutput" IsReadOnly="True" TextWrapping="Wrap" MinHeight="40"
+                                                 FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Device Companion Card -->
+                                <Expander Header="设备安装、导出与结果拉取（USB / pymobiledevice3）" IsExpanded="False">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Click="RefreshDevices_Click" Margin="0,0,12,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE72C;" Style="{StaticResource GlyphIcon}" FontSize="13" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="刷新设备"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Border Grid.Column="1" Background="{DynamicResource CardBackgroundBrush}"
+                                                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
+                                                    CornerRadius="8" Padding="12,6" VerticalAlignment="Center">
+                                                <TextBlock x:Name="DeviceStatusText" Text="尚未检测设备"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+
+                                        <TextBlock Text="已连接的 iOS 设备" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="DeviceList" DisplayMemberPath="Udid" SelectionChanged="DeviceList_SelectionChanged" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="签名后实际安装的 Carrier Bundle ID" Style="{StaticResource FieldLabel}"/>
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="CarrierBundleId" IsEditable="True" Text="dev.unfairplayed.helper"/>
+                                            <Button Grid.Column="2" Content="读取已安装 App" Click="RefreshInstalledApps_Click"/>
+                                        </Grid>
+                                        <TextBlock Text="签名工具可能追加团队后缀。读取手机应用后会识别唯一的 Carrier；存在多个版本时请从下拉列表选择。"
+                                                   Style="{StaticResource Hint}" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="手机已导出的 IPA（Documents/Decrypted）" Style="{StaticResource FieldLabel}"/>
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="OutputFileName"/>
+                                            <Button Grid.Column="2" Content="读取导出文件" Click="RefreshExportFiles_Click"/>
+                                        </Grid>
+                                        <TextBlock x:Name="ExportFilesStatus"
+                                                   Text="拉取时会读取真实文件名；只有一个 IPA 时自动选择，多个时请从列表选择。"
+                                                   Style="{StaticResource Hint}" Margin="0,0,0,14"/>
+
+                                        <WrapPanel Margin="0,0,0,12">
+                                            <Button Content="选择已签名 IPA 并安装" Click="InstallCarrier_Click" Margin="0,0,8,8"/>
+                                            <Button Content="启动设备导出" Click="LaunchExport_Click" Margin="0,0,8,8"/>
+                                            <Button Style="{StaticResource AccentButton}" Content="拉取并全架构校验" Click="PullExport_Click" Margin="0,0,8,8"/>
+                                        </WrapPanel>
+
+                                        <Expander Header="实验性外部 IPA 推送模式">
+                                            <StackPanel>
+                                                <TextBlock Text="部分 iOS 版本会拒绝 Documents 中的加密映射；推荐使用上方 Carrier 嵌入流程。"
+                                                           Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                                                <Button Content="推送所选 IPA 并处理" Click="PushTarget_Click" HorizontalAlignment="Left"/>
+                                            </StackPanel>
+                                        </Expander>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ==================== PAGE 2: INJECTION & VALIDATION ==================== -->
+                    <TabItem Header="注入与校验">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                            <StackPanel x:Name="InjectionPanel" Margin="0,0,4,12">
+
+                                <!-- Hero Card -->
+                                <Border Style="{StaticResource FluentCard}" Margin="0,0,0,14"
+                                        local:FluentMotion.EnableSpotlight="True">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <Border Style="{StaticResource BadgePill}" Margin="0,0,8,0">
+                                                    <TextBlock Text="STEP 02 · MACHO &amp; DYLIB" FontSize="10.5" FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentBrush}"/>
+                                                </Border>
+                                                <TextBlock Text="全架构扫描 · Windows 原生注入" FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="准备未签名的注入版本" Style="{StaticResource PageTitle}"/>
+                                            <TextBlock Text="检查每个 Mach-O 切片的加密状态；在副本中注入 dylib 并重定位加载路径与依赖，原始 IPA 保持不变。"
+                                                       Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                            <Button Content="仅全架构校验" Click="ValidateIpa_Click" Margin="0,0,8,0"/>
+                                            <Button Style="{StaticResource AccentButton}" Content="生成未签名注入 IPA" Click="InjectIpa_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Two-Column Config Cards -->
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Dylib List Card -->
+                                    <Border Grid.Column="0" Style="{StaticResource FluentCard}">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="待注入 Dylib 队列" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                    <Button Content="添加" Click="AddDylib_Click" Padding="10,5" Margin="0,0,6,0"/>
+                                                    <Button Content="移除" Click="RemoveDylib_Click" Padding="10,5"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <ListBox x:Name="DylibList" Height="118"
+                                                     Background="{DynamicResource SubtleSurfaceBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Runtime & ABI Card -->
+                                    <Border Grid.Column="2" Style="{StaticResource FluentCard}">
+                                        <StackPanel>
+                                            <TextBlock Text="Hook 运行时与兼容性" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                                            <CheckBox x:Name="IncludeRuntime"
+                                                      Content="附带 Substrate / libhooker / libblackjack"
+                                                      IsChecked="True" Margin="0,0,0,10"/>
+                                            <TextBlock Text="内置库架构策略" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="Compatibility" SelectedIndex="0" Margin="0,0,0,12">
+                                                <ComboBoxItem Content="Modern · 内置库仅 arm64" Tag="modern"/>
+                                                <ComboBoxItem Content="Legacy · 内置库保留 arm64 + arm64e" Tag="legacy"/>
+                                            </ComboBox>
+                                            <CheckBox x:Name="KeepExtensions"
+                                                      Content="保留 App Extensions（签名工具需同步签名）"
+                                                      IsChecked="True"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Validation Matrix Card -->
+                                <Border Style="{StaticResource FluentCard}">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Mach-O 全架构校验矩阵" Style="{StaticResource SectionTitle}"/>
+                                            <TextBlock Grid.Column="1" Text="Main · Frameworks · Extensions · Dylibs"
+                                                       FontSize="11.5" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+                                        </Grid>
+
+                                        <Border Style="{StaticResource FluentSubtleCard}" Margin="0,0,0,12" Padding="12,10">
+                                            <TextBlock x:Name="ValidationSummary"
+                                                       Text="校验覆盖主程序、Framework、Extension、dylib 的全部切片。"
+                                                       Style="{StaticResource Hint}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </Border>
+
+                                        <DataGrid x:Name="ValidationResults" AutoGenerateColumns="False" IsReadOnly="True"
+                                                  Height="210" CanUserAddRows="False">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="文件路径" Binding="{Binding Path}" Width="*"/>
+                                                <DataGridTextColumn Header="架构" Binding="{Binding Architecture}" Width="100"/>
+                                                <DataGridTextColumn Header="cryptid" Binding="{Binding Cryptid}" Width="80"/>
+                                                <DataGridTextColumn Header="状态" Binding="{Binding State}" Width="90"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ==================== PAGE 3: DEBUG SESSION ==================== -->
+                    <TabItem Header="调试会话">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                            <StackPanel x:Name="DebugPanel" Margin="0,0,4,12">
+
+                                <!-- Hero Card -->
+                                <Border Style="{StaticResource FluentCard}" Margin="0,0,0,14"
+                                        local:FluentMotion.EnableSpotlight="True">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <Border Style="{StaticResource BadgePill}" Margin="0,0,8,0">
+                                                    <TextBlock Text="STEP 03 · INTERACTIVE DEBUG" FontSize="10.5" FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentBrush}"/>
+                                                </Border>
+                                                <TextBlock Text="USB USBMUX · Wi-Fi RSD Tunnel" FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="LLDB / Frida 交互调试会话" Style="{StaticResource PageTitle}"/>
+                                            <TextBlock Text="目标需已手动安装且 development 签名允许 get-task-allow。Attach 保留运行进程；LLDB Launch 重启并暂停；Frida Spawn 由 Frida 拉起。"
+                                                       Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Style="{StaticResource AccentButton}"
+                                                Click="StartDebug_Click" VerticalAlignment="Center" Margin="16,0,0,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xEBE8;" Style="{StaticResource GlyphIcon}" FontSize="14" Margin="0,0,8,0"/>
+                                                <TextBlock Text="开始交互调试会话"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource FluentCard}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="会话引擎与目标应用" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="12"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="12"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="调试器" Style="{StaticResource FieldLabel}"/>
+                                                <ComboBox x:Name="DebugTool" SelectionChanged="DebugTool_SelectionChanged">
+                                                    <ComboBoxItem Content="LLDB" Tag="lldb"/>
+                                                    <ComboBoxItem Content="Frida" Tag="frida"/>
+                                                </ComboBox>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="会话模式" Style="{StaticResource FieldLabel}"/>
+                                                <ComboBox x:Name="DebugMode"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock Text="传输通道" Style="{StaticResource FieldLabel}"/>
+                                                <ComboBox x:Name="DebugTransport" SelectedIndex="0">
+                                                    <ComboBoxItem Content="USB" Tag="usb"/>
+                                                    <ComboBoxItem Content="Wi-Fi（LLDB，已配对）" Tag="wifi"/>
+                                                </ComboBox>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TextBlock Text="设备 UDID（可从 Carrier 页刷新同步）" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="DebugUdid" Height="36" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="签名后实际安装的 Bundle ID" Style="{StaticResource FieldLabel}"/>
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="DebugBundleId" IsEditable="True" TextSearch.TextPath="BundleId" MaxDropDownHeight="320">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,2">
+                                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding BundleId}" Foreground="{DynamicResource TextTertiaryBrush}" FontSize="11"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button Grid.Column="2" Content="获取手机 App" Click="RefreshDebugApps_Click"/>
+                                        </Grid>
+                                        <TextBlock x:Name="DebugAppsStatus"
+                                                   Text="读取已连接手机上的全部 App（含系统 App），展开列表选择；也可手动输入 Bundle ID。"
+                                                   Style="{StaticResource Hint}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Toolchain & Environments Card -->
+                                <Border Style="{StaticResource FluentCard}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="调试工具链与 Python 环境" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                <Button Content="发现 PATH / Conda" Click="DiscoverTools_Click" Margin="0,0,8,0"/>
+                                                <Button Content="下载匹配 Gadget" Click="PrepareGadget_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TextBlock Text="已探测环境" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="DebugEnvironments" DisplayMemberPath="Name"
+                                                  SelectionChanged="DebugEnvironments_SelectionChanged" Margin="0,0,0,10"/>
+
+                                        <TextBlock Text="调试器可执行文件（lldb.exe / frida.exe）" Style="{StaticResource FieldLabel}"/>
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="DebuggerPath" ToolTip="可直接填写 lldb.exe 或 frida.exe 的绝对路径"/>
+                                            <Button Grid.Column="2" Content="选择 exe" Click="PickDebugger_Click"/>
+                                        </Grid>
+
+                                        <TextBlock Text="Python 3.12 / Device Agent 环境" Style="{StaticResource FieldLabel}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="PythonPath"/>
+                                            <Button Grid.Column="2" Content="选择 Python" Click="PickPython_Click"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Launch Env & Symbols Expander -->
+                                <Expander Header="启动环境变量、本地符号与 Frida 脚本（可选）">
+                                    <StackPanel>
+                                        <TextBlock Text="环境变量，每行 NAME=VALUE（仅进程启动时应用）" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="LaunchEnvironment" AcceptsReturn="True" Height="74"
+                                                 VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                                 FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="LLDB 本地主程序（Mach-O，需与设备安装版本一致）" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="LocalBinaryPath" Margin="0,0,0,12"/>
+
+                                        <TextBlock Text="Frida JavaScript 文件路径（可选）" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="FridaScriptPath" Margin="0,0,0,8"/>
+
+                                        <TextBlock Text="Frida 会话自动准备匹配版本的 Gadget 缓存。上方下载按钮还可将 Gadget 加入 dylib 列表，用于手动嵌入。"
+                                                   Style="{StaticResource Hint}"/>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ==================== PAGE 4: HISTORY ==================== -->
+                    <TabItem Header="任务历史">
+                        <Grid Margin="0,0,4,12">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Header + Action Toolbar -->
+                            <Border Grid.Row="0" Style="{StaticResource FluentCard}" Margin="0,0,0,14"
+                                    local:FluentMotion.EnableSpotlight="True">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="任务审计与检查点恢复" Style="{StaticResource PageTitle}"/>
+                                        <TextBlock Text="每项任务记录输入/输出 SHA-256 指纹与完整流式日志；文件阶段支持校验后跳过重做。"
+                                                   Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0">
+                                        <Button x:Name="RetryButton" Style="{StaticResource AccentButton}" Content="恢复 / 重试" Click="RetryTask_Click" Margin="0,0,8,0"/>
+                                        <Button Content="打开文件夹" Click="OpenTask_Click" Margin="0,0,8,0"/>
+                                        <Button Content="导出完整日志" Click="ExportLog_Click" Margin="0,0,8,0"/>
+                                        <Button Content="恢复调试参数" Click="RestoreSession_Click"/>
+                                    </WrapPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- History List Card -->
+                            <Border Grid.Row="1" Style="{StaticResource FluentCard}" Margin="0,0,0,14" Padding="12">
+                                <ListBox x:Name="HistoryList" SelectionChanged="HistoryList_SelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="2,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Stage}" FontSize="11.5"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                    <Border Background="{DynamicResource AccentSubtleBrush}"
+                                                            CornerRadius="5" Padding="8,2" HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding State}" FontSize="11" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource AccentBrush}"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Created, StringFormat='{}{0:MM-dd HH:mm}'}"
+                                                               FontSize="10.5" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                               HorizontalAlignment="Right" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+
+                            <!-- Selected Task Inspector -->
+                            <Border Grid.Row="2" Style="{StaticResource FluentCard}" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="所选任务详情与产物路径" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="TaskDetails" IsReadOnly="True" TextWrapping="Wrap"
+                                             Height="104" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                             FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+
+                <!-- COLLAPSIBLE FLUENT CONSOLE & COMMAND DOCK -->
+                <Border Grid.Row="1" x:Name="ConsoleCard" Style="{StaticResource FluentCard}"
+                        Background="{DynamicResource TerminalBackgroundBrush}"
+                        BorderBrush="{DynamicResource TerminalBorderBrush}"
+                        Padding="0" Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="38"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Terminal Header Bar -->
+                        <Border Grid.Row="0" Background="{DynamicResource TerminalHeaderBrush}"
+                                BorderBrush="{DynamicResource TerminalBorderBrush}"
+                                BorderThickness="0,0,0,1" CornerRadius="11,11,0,0" Padding="14,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0"/>
+                                    <TextBlock Text="LIVE TELEMETRY &amp; DEBUG REPL" FontSize="11" FontWeight="Bold"
+                                               Foreground="{DynamicResource TerminalMutedBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button x:Name="ConsoleCollapseButton" Click="ToggleConsole_Click"
+                                            Style="{StaticResource SubtleButton}" Foreground="{DynamicResource TerminalMutedBrush}"
+                                            Padding="8,4" Margin="0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="ConsoleCollapseIcon" Text="&#xE70D;" Style="{StaticResource GlyphIcon}"
+                                                       FontSize="11" Margin="0,0,5,0" Foreground="{DynamicResource TerminalMutedBrush}"/>
+                                            <TextBlock x:Name="ConsoleCollapseLabel" Text="收起日志" FontSize="11.5"
+                                                       Foreground="{DynamicResource TerminalMutedBrush}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Animated Log Output Container -->
+                        <Border x:Name="ConsoleBodyContainer" Grid.Row="1" Height="138" ClipToBounds="True">
+                            <TextBox x:Name="OperationLog"
+                                     IsReadOnly="True"
+                                     AcceptsReturn="True"
+                                     FontFamily="{StaticResource AppMonoFontFamily}"
+                                     FontSize="11.5"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource TerminalForegroundBrush}"
+                                     BorderThickness="0"
+                                     Padding="14,10"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto"
+                                     Style="{x:Null}"/>
+                        </Border>
+
+                        <!-- REPL Command Input & Task Control Bar -->
+                        <Border Grid.Row="2" BorderBrush="{DynamicResource TerminalBorderBrush}" BorderThickness="0,1,0,0" Padding="12,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="DebugCommand"
+                                         Height="36"
+                                         KeyDown="DebugCommand_KeyDown"
+                                         Background="{DynamicResource TerminalHeaderBrush}"
+                                        Foreground="{DynamicResource TerminalForegroundBrush}"
+                                        BorderBrush="{DynamicResource TerminalBorderBrush}"
+                                        FontFamily="{StaticResource AppMonoFontFamily}"
+                                        FontSize="12"
+                                        ToolTip="LLDB 命令或 Frida JavaScript / REPL 命令"/>
+                                <Button Grid.Column="2" x:Name="SendCommandButton"
+                                        Background="{DynamicResource TerminalHeaderBrush}"
+                                        Foreground="{DynamicResource TerminalForegroundBrush}"
+                                        BorderBrush="{DynamicResource TerminalBorderBrush}"
+                                        Content="发送命令" Click="SendCommand_Click" IsEnabled="False"/>
+                                <Button Grid.Column="4" x:Name="CancelButton"
+                                        Style="{StaticResource DangerButton}"
+                                        Content="取消当前任务 / 停止会话" Click="CancelTask_Click" IsEnabled="False"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
+
+        <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"
+                Padding="18,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Ellipse x:Name="FooterStatusDot" Width="7" Height="7"
+                         Fill="{DynamicResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="FooterStatus" Grid.Column="1"
+                           Text="就绪"
+                           TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap"
+                           Height="20"
+                           ClipToBounds="True"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- Drag & Drop Fluent Overlay -->
+        <Border x:Name="DragDropOverlay" Grid.RowSpan="3"
+                Background="{DynamicResource AccentSubtleBrush}"
+                BorderBrush="{DynamicResource AccentBrush}"
+                BorderThickness="2" Margin="14" CornerRadius="16"
+                Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border Width="64" Height="64" CornerRadius="20" Background="{DynamicResource AccentBrush}"
+                        HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <TextBlock Text="&#xE896;" Style="{StaticResource GlyphIcon}" FontSize="28"
+                               Foreground="{DynamicResource TextOnAccentBrush}"/>
+                </Border>
+                <TextBlock Text="释放以导入 .ipa 到目标库" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/>
+                <TextBlock Text="自动执行归档完整性与 SHA-256 指纹校验" FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Radial Theme Transition Snapshot Host -->
+        <Grid x:Name="ThemeTransitionHost" Grid.RowSpan="3" IsHitTestVisible="False"/>
     </Grid>
 </Window>

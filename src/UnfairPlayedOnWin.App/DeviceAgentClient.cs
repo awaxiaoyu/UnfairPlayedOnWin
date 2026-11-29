@@ -7,6 +7,8 @@ namespace UnfairPlayedOnWin.App;
 
 internal sealed record DeviceInfo(string Udid, string ConnectionType, bool IsUsb);
 
+internal sealed record InstalledAppInfo(string BundleId, string DisplayName);
+
 internal sealed record DeviceAgentHealth(
     int ProtocolVersion,
     string Pymobiledevice3Version,
@@ -28,10 +30,11 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
     private StreamWriter? _writer;
     private StreamReader? _reader;
     private string? _lastDiagnostic;
+    public Action<string>? Log { get; set; }
 
-    public DeviceAgentClient()
+    public DeviceAgentClient(string? pythonPath = null)
     {
-        _pythonPath = Environment.GetEnvironmentVariable("UNFAIRPLAYED_DEVICE_AGENT_PYTHON")
+        _pythonPath = pythonPath ?? Environment.GetEnvironmentVariable("UNFAIRPLAYED_DEVICE_AGENT_PYTHON")
             ?? @"D:\pymobiledevice3\agent\Scripts\python.exe";
         _scriptPath = Path.Combine(AppContext.BaseDirectory, "device-agent", "agent.py");
     }
@@ -50,6 +53,12 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
 
     public Task<IReadOnlyList<DeviceInfo>> ListDevicesAsync(CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<DeviceInfo>>("device.list", new { }, cancellationToken);
+
+    public Task<IReadOnlyList<InstalledAppInfo>> ListAppsAsync(string udid, bool includeSystem = false, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<InstalledAppInfo>>("app.list", new { udid, includeSystem }, cancellationToken);
+
+    public Task<IReadOnlyList<string>> ListExportFilesAsync(string udid, string bundleId, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<string>>("container.list", new { udid, bundleId, relativePath = "Documents/Decrypted" }, cancellationToken);
 
     public Task<DeviceCommandResult> InstallAsync(
         string udid,
@@ -100,7 +109,17 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
             await _writer!.WriteLineAsync(request.AsMemory(), cancellationToken);
             await _writer.FlushAsync(cancellationToken);
 
-            var line = await _reader!.ReadLineAsync(cancellationToken);
+            string? line;
+            while (true)
+            {
+                line = await _reader!.ReadLineAsync(cancellationToken);
+                if (line is null)
+                    break;
+                using var message = JsonDocument.Parse(line);
+                if (!message.RootElement.TryGetProperty("event", out var eventName) || eventName.GetString() != "log")
+                    break;
+                Log?.Invoke(message.RootElement.GetProperty("message").GetString() ?? "");
+            }
             if (line is null)
             {
                 var diagnostic = string.IsNullOrWhiteSpace(_lastDiagnostic)
@@ -135,8 +154,14 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
             return result.Deserialize<T>(JsonOptions)
                    ?? throw new DeviceAgentException("Device Agent returned an empty result.");
         }
+        catch (OperationCanceledException)
+        {
+            await DisposeProcessAsync();
+            throw;
+        }
         catch (JsonException exception)
         {
+            await DisposeProcessAsync();
             throw new DeviceAgentException($"Invalid Device Agent response: {exception.Message}");
         }
         finally
@@ -177,6 +202,7 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
         };
         startInfo.ArgumentList.Add("-u");
         startInfo.ArgumentList.Add(_scriptPath);
+        startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
 
         _process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
         _lastDiagnostic = null;
@@ -185,6 +211,7 @@ internal sealed class DeviceAgentClient : IAsyncDisposable
             if (!string.IsNullOrWhiteSpace(args.Data))
             {
                 _lastDiagnostic = args.Data;
+                Log?.Invoke(args.Data);
             }
         };
 

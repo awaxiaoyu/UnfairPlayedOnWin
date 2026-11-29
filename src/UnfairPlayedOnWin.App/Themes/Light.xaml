@@ -1,0 +1,123 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Window & Backdrop Surfaces -->
+    <Color x:Key="AppBackgroundColor">#F4F7F6</Color>
+    <Color x:Key="ShellBackdropColor">#EAF0EE</Color>
+    <Color x:Key="CardBackgroundColor">#FFFFFF</Color>
+    <Color x:Key="CardElevatedColor">#FAFCFB</Color>
+    <Color x:Key="SubtleSurfaceColor">#EDF3F1</Color>
+    <Color x:Key="ControlFillColor">#FFFFFF</Color>
+    <Color x:Key="ControlHoverColor">#F1F6F4</Color>
+    <Color x:Key="ControlPressedColor">#E4ECE9</Color>
+    <Color x:Key="ControlDisabledColor">#F3F5F4</Color>
+
+    <!-- Borders & Hairlines -->
+    <Color x:Key="CardBorderColor">#DCE5E1</Color>
+    <Color x:Key="ControlBorderColor">#CFDAD5</Color>
+    <Color x:Key="ControlBorderStrongColor">#9AB0A6</Color>
+    <Color x:Key="DividerColor">#E3EBE7</Color>
+
+    <!-- Typography -->
+    <Color x:Key="TextPrimaryColor">#12221C</Color>
+    <Color x:Key="TextSecondaryColor">#4E645B</Color>
+    <Color x:Key="TextTertiaryColor">#758B82</Color>
+    <Color x:Key="TextDisabledColor">#9EAEAA</Color>
+    <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
+
+    <!-- Fluent Accent (Jade Emerald / Teal) -->
+    <Color x:Key="AccentColor">#0F7B5F</Color>
+    <Color x:Key="AccentHoverColor">#138C6D</Color>
+    <Color x:Key="AccentPressedColor">#0B614B</Color>
+    <Color x:Key="AccentSubtleColor">#E0F2EC</Color>
+    <Color x:Key="AccentGlowColor">#330F7B5F</Color>
+
+    <!-- Secondary / Info / Warning / Danger -->
+    <Color x:Key="InfoColor">#0A66C2</Color>
+    <Color x:Key="InfoSubtleColor">#E7F1FC</Color>
+    <Color x:Key="SuccessColor">#0E7A56</Color>
+    <Color x:Key="SuccessSubtleColor">#E2F5ED</Color>
+    <Color x:Key="WarningColor">#B45309</Color>
+    <Color x:Key="WarningSubtleColor">#FEF3C7</Color>
+    <Color x:Key="DangerColor">#C42B1C</Color>
+    <Color x:Key="DangerHoverColor">#D63B2C</Color>
+    <Color x:Key="DangerPressedColor">#A12114</Color>
+    <Color x:Key="DangerSubtleColor">#FCEAE8</Color>
+
+    <!-- Reveal Spotlight -->
+    <Color x:Key="RevealSpotlightColor">#220F7B5F</Color>
+    <Color x:Key="RevealBorderColor">#440F7B5F</Color>
+
+    <!-- Terminal Surface (adaptive dark-slate in light mode for crisp monospace readability) -->
+    <Color x:Key="TerminalBackgroundColor">#121C19</Color>
+    <Color x:Key="TerminalHeaderColor">#192622</Color>
+    <Color x:Key="TerminalBorderColor">#263832</Color>
+    <Color x:Key="TerminalForegroundColor">#D8ECE4</Color>
+    <Color x:Key="TerminalMutedColor">#7FA395</Color>
+
+    <!-- ScrollBar -->
+    <Color x:Key="ScrollThumbColor">#B9C9C2</Color>
+    <Color x:Key="ScrollThumbHoverColor">#8FA69C</Color>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}"/>
+    <SolidColorBrush x:Key="ShellBackdropBrush" Color="{StaticResource ShellBackdropColor}"/>
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="{StaticResource CardBackgroundColor}"/>
+    <SolidColorBrush x:Key="CardElevatedBrush" Color="{StaticResource CardElevatedColor}"/>
+    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="{StaticResource SubtleSurfaceColor}"/>
+    <SolidColorBrush x:Key="ControlFillBrush" Color="{StaticResource ControlFillColor}"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="{StaticResource ControlHoverColor}"/>
+    <SolidColorBrush x:Key="ControlPressedBrush" Color="{StaticResource ControlPressedColor}"/>
+    <SolidColorBrush x:Key="ControlDisabledBrush" Color="{StaticResource ControlDisabledColor}"/>
+
+    <SolidColorBrush x:Key="CardBorderBrush" Color="{StaticResource CardBorderColor}"/>
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="{StaticResource ControlBorderColor}"/>
+    <SolidColorBrush x:Key="ControlBorderStrongBrush" Color="{StaticResource ControlBorderStrongColor}"/>
+    <SolidColorBrush x:Key="DividerBrush" Color="{StaticResource DividerColor}"/>
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="{StaticResource TextTertiaryColor}"/>
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}"/>
+    <SolidColorBrush x:Key="TextOnAccentBrush" Color="{StaticResource TextOnAccentColor}"/>
+
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}"/>
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="{StaticResource AccentSubtleColor}"/>
+    <SolidColorBrush x:Key="AccentGlowBrush" Color="{StaticResource AccentGlowColor}"/>
+
+    <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}"/>
+    <SolidColorBrush x:Key="InfoSubtleBrush" Color="{StaticResource InfoSubtleColor}"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
+    <SolidColorBrush x:Key="SuccessSubtleBrush" Color="{StaticResource SuccessSubtleColor}"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
+    <SolidColorBrush x:Key="WarningSubtleBrush" Color="{StaticResource WarningSubtleColor}"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="{StaticResource DangerHoverColor}"/>
+    <SolidColorBrush x:Key="DangerPressedBrush" Color="{StaticResource DangerPressedColor}"/>
+    <SolidColorBrush x:Key="DangerSubtleBrush" Color="{StaticResource DangerSubtleColor}"/>
+
+    <SolidColorBrush x:Key="TerminalBackgroundBrush" Color="{StaticResource TerminalBackgroundColor}"/>
+    <SolidColorBrush x:Key="TerminalHeaderBrush" Color="{StaticResource TerminalHeaderColor}"/>
+    <SolidColorBrush x:Key="TerminalBorderBrush" Color="{StaticResource TerminalBorderColor}"/>
+    <SolidColorBrush x:Key="TerminalForegroundBrush" Color="{StaticResource TerminalForegroundColor}"/>
+    <SolidColorBrush x:Key="TerminalMutedBrush" Color="{StaticResource TerminalMutedColor}"/>
+
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="{StaticResource ScrollThumbColor}"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="{StaticResource ScrollThumbHoverColor}"/>
+
+    <LinearGradientBrush x:Key="HeroAccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#0F7B5F" Offset="0"/>
+        <GradientStop Color="#149A7B" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="ShellAmbientGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#F6F9F8" Offset="0"/>
+        <GradientStop Color="#E8F0ED" Offset="1"/>
+    </LinearGradientBrush>
+
+    <DropShadowEffect x:Key="CardShadow" BlurRadius="18" ShadowDepth="2" Direction="270" Color="#140B2219" Opacity="0.55"/>
+    <DropShadowEffect x:Key="AccentButtonGlow" BlurRadius="16" ShadowDepth="3" Direction="270" Color="#440F7B5F" Opacity="0.65"/>
+
+</ResourceDictionary>
