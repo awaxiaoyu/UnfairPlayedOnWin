@@ -1,5 +1,7 @@
 # UnfairPlayedOnWin
 
+# 该项目不带有任何反调试绕过，不要想着调试有反作弊的游戏了！！
+
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64)-0F7B5F?logo=windows)](https://github.com)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20WPF%20Fluent-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Python](https://img.shields.io/badge/Python-3.12%20Device%20Agent-3776AB?logo=python)](https://www.python.org/)
